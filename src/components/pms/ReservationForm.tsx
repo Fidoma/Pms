@@ -8,6 +8,7 @@ import { saveReservation, type getReservationFormOptions, type getReservations }
 import { NewContactDialog } from "../NewContactDialog.tsx";
 import { CustomerCombobox } from "../CustomerCombobox.tsx";
 import { Field } from "../Field.tsx";
+import { Icon } from "../Icon.tsx";
 import { quantityFromDates, ReservationPositions, type ReservationPositionDraft } from "./ReservationPositions.tsx";
 
 type Reservation = Awaited<ReturnType<typeof getReservations>>[number];
@@ -150,14 +151,26 @@ export function ReservationForm({
         <div className="form-row">
           <Field label="Kunde">
             {(control) => (
-              <CustomerCombobox
-                {...control}
-                contacts={options.contacts}
-                contactId={contactId}
-                disabled={busy}
-                onChoose={setContactId}
-                onCreate={setNewContactName}
-              />
+              <div className="customer-input-with-add">
+                <CustomerCombobox
+                  {...control}
+                  contacts={options.contacts}
+                  contactId={contactId}
+                  disabled={busy}
+                  onChoose={setContactId}
+                  onCreate={setNewContactName}
+                />
+                <button
+                  type="button"
+                  className="btn btn-icon"
+                  aria-label="Neuen Kunden anlegen"
+                  aria-haspopup="dialog"
+                  disabled={busy}
+                  onClick={() => setNewContactName("")}
+                >
+                  <Icon name="plus" size={18} />
+                </button>
+              </div>
             )}
           </Field>
           <input type="hidden" name="contactId" value={contactId} />
