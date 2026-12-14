@@ -477,6 +477,13 @@ select { min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--
    (WebKit, RenderThemeIOS: adjustMenuListButtonStyle, adjustInputElementButtonStyle); den Wert zentriert es (html.css) */
 .field input[type="date"] { appearance: none; }
 .field input[type="date"]::-webkit-date-and-time-value { text-align: start; }
+.formatted-date-input { position: relative; min-width: 0; }
+.formatted-date-input > input:first-child { width: 100%; padding-right: 42px; }
+.field .formatted-date-native-picker { position: absolute; width: 1px; min-height: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.formatted-date-picker-trigger { position: absolute; top: 1px; right: 1px; bottom: 1px; display: grid; place-items: center; width: 38px; padding: 0; border: 0; border-left: 1px solid var(--line); border-radius: 0 7px 7px 0; color: var(--muted); background: transparent; cursor: pointer; }
+.formatted-date-picker-trigger:hover:not(:disabled) { color: var(--ink); background: var(--hover); }
+.formatted-date-picker-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.formatted-date-picker-trigger:disabled { opacity: 0.5; cursor: not-allowed; }
 /* Monatsauswahl (MonthPicker.tsx): einheitlich in allen Browsern */
 .month-picker { position: relative; min-width: 0; }
 .month-picker-trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink); background-color: var(--surface); cursor: pointer; text-align: left; transition: border-color var(--fade), box-shadow var(--fade); }
