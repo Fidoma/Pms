@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, date, index, integer, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -144,6 +144,29 @@ export const pmsReservationItems = pgTable("pms_reservation_items", {
   check("pms_reservation_items_occupancy", sql`${table.occupancy} between 1 and 100`),
   check("pms_reservation_items_unit_price", sql`${table.unitPrice} between 0 and 999999999`),
   check("pms_reservation_items_quantity", sql`${table.quantity} between 1 and 2147483647`),
+]);
+
+export const pmsTerminalPaymentAttempts = pgTable("pms_terminal_payment_attempts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+  invoiceId: uuid("invoice_id").notNull(),
+  invoiceNumber: text("invoice_number").notNull(),
+  amount: integer("amount").notNull(),
+  status: text("status", {
+    enum: ["sending", "awaiting_card", "processing", "successful", "demo_successful", "cancelled", "failed", "unknown"],
+  }).notNull(),
+  gatewayReference: text("gateway_reference"),
+  statusMessage: text("status_message"),
+  gatewayPayload: jsonb("gateway_payload").$type<Record<string, unknown>>(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("pms_terminal_attempts_invoice_started").on(table.invoiceId, table.startedAt),
+  uniqueIndex("pms_terminal_attempts_gateway_reference_unique").on(table.gatewayReference),
+  check("pms_terminal_attempts_amount", sql`${table.amount} between 1 and 100000000`),
+  check("pms_terminal_attempts_status", sql`${table.status} in ('sending', 'awaiting_card', 'processing', 'successful', 'demo_successful', 'cancelled', 'failed', 'unknown')`),
 ]);
 
 export const pmsTourismReports = pgTable("pms_tourism_reports", {

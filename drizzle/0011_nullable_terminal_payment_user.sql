@@ -1,0 +1,1 @@
+ALTER TABLE "pms_terminal_payment_attempts" ALTER COLUMN "user_id" DROP NOT NULL;

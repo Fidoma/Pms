@@ -31,6 +31,15 @@ Entwurf und festgeschriebene Rechnung zeigt PMS aus den API-Daten mit Positionen
 Summen und Zahlungsstand an. Festschreiben, Original-PDF, Versand, Storno und
 Zahlungsabgleich bleiben in Haben.
 
+## Kartenterminal
+
+Das PMS spricht das Terminal nicht aus dem Browser an, sondern serverseitig über ein
+ZVTAPI-Gateway. Benötigt werden `ZVT_GATEWAY_URL` und `ZVT_GATEWAY_TOKEN`. Das PMS
+speichert Zahlungsversuch und Terminalstatus ausschließlich in seiner eigenen
+Datenbank; Haben bleibt unverändert und wird nicht beschrieben. Bei einem
+Verbindungsabbruch bleibt der Vorgang ungeklärt und muss über **Zahlungsstatus prüfen**
+fortgesetzt werden; eine zweite Zahlung wird bis dahin gesperrt.
+
 ## Start mit Docker
 
 ```sh
@@ -59,19 +68,20 @@ keine Rollen: Jedes beim Anbieter zugelassene Konto hat vollständigen PMS-Zugri
 Der Callback lautet
 `http://localhost:3300/api/auth/oauth2/callback/pocket-id`.
 
-Für den Zugriff im lokalen Netzwerk kann `PMS_BIND_ADDRESS=0.0.0.0` gesetzt werden.
-Dann ist die App über `http://<IP-DES-RECHNERS>:3300` erreichbar. Bei aktivierter
-Authentifizierung muss `BETTER_AUTH_URL` auf dieselbe Netzwerkadresse zeigen.
-Zusätzliche lokale Adressen werden kommasepariert in
-`BETTER_AUTH_TRUSTED_ORIGINS` eingetragen, beispielsweise
-`http://localhost:3300,http://192.168.2.73:3300`.
+Für den Zugriff im lokalen Netzwerk wird `PMS_BIND_ADDRESS=0.0.0.0` gesetzt. Dann ist
+die App über `http://<IP-DES-RECHNERS>:3300` erreichbar. Diese Netzwerkadresse sollte
+auch als `BETTER_AUTH_URL` und in `BETTER_AUTH_TRUSTED_ORIGINS` eingetragen werden,
+damit Anmeldung und App dieselbe Adresse verwenden. Zusätzliche Adressen können
+kommasepariert ergänzt werden.
 
 Beim lokalen Docker-Betrieb verbindet sich PMS über das interne
-`haben-preview_default`-Netz mit der laufenden Haben-Vorschau. Ein abweichendes
-gemeinsames Docker-Netz wird mit `HABEN_DOCKER_NETWORK` angegeben. Für eine extern
-betriebene Haben-Instanz wird stattdessen deren HTTPS-Adresse in `HABEN_API_URL`
-eingetragen und `HABEN_API_HOST` entfernt. Der abweichende Host-Header ist nur
-für den Hostschutz des lokalen Vite-Entwicklungsservers nötig.
+`haben-preview_default`-Netz mit der laufenden Haben-Vorschau. PMS→Haben verwendet
+damit Docker-DNS und nicht `localhost` oder eine Host-Portweiterleitung. Ein
+abweichendes gemeinsames Docker-Netz wird mit `HABEN_DOCKER_NETWORK` angegeben. Für
+eine extern betriebene Haben-Instanz wird stattdessen deren HTTPS-Adresse in
+`HABEN_API_URL` eingetragen und `HABEN_API_HOST` entfernt. Die Ports sollten nur im
+vertrauenswürdigen Heimnetz freigegeben und nicht direkt ins Internet veröffentlicht
+werden.
 
 ## AI-Rezeption
 

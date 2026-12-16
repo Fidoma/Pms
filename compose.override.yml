@@ -5,6 +5,8 @@ services:
         aliases:
           - pms-database
   app:
+    ports:
+      - "${PMS_BIND_ADDRESS:-0.0.0.0}:${PMS_PORT:-3300}:3000"
     networks:
       pms-services:
       caddy-services:

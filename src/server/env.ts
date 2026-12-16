@@ -26,6 +26,10 @@ const schema = z.object({
     .transform((value) => value || undefined),
   HABEN_API_TOKEN: z.string().min(8),
   HABEN_WEB_URL: z.string().url(),
+  ZVT_GATEWAY_URL: optional(z.string().url()),
+  ZVT_GATEWAY_TOKEN: optional(z.string().min(8)),
+  ZVT_GATEWAY_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(300_000).default(130_000),
+  ZVT_STATUS_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(60_000).default(10_000),
   OIDC_ONLY: z
     .enum(["true", "false"])
     .default("false")

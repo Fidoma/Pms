@@ -1,0 +1,1 @@
+ALTER TABLE "pms_terminal_payment_attempts" DROP COLUMN "haben_booked_at";
