@@ -1,4 +1,4 @@
-type DayPilotDate = {
+export type DayPilotDate = {
   toString(format: string): string;
 };
 
@@ -10,10 +10,20 @@ export interface DayPilotSchedulerInstance {
   dispose?: () => void;
 }
 
+export interface DayPilotNavigatorInstance {
+  init(): void;
+  dispose?: () => void;
+}
+
+export interface DayPilotNavigatorSelectionArgs {
+  day: DayPilotDate;
+}
+
 export interface DayPilotApi {
   Date: {
     today(): DayPilotDate & { addDays(days: number): unknown };
   };
+  Navigator: new (container: HTMLElement, config: Record<string, unknown>) => DayPilotNavigatorInstance;
   Scheduler: new (container: HTMLElement, config: Record<string, unknown>) => DayPilotSchedulerInstance;
 }
 

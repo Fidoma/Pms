@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { dateFormatLabels, formatDate, parseDate, type DateFormat } from "../../lib/format.ts";
 import type { FieldControlProps } from "../Field.tsx";
 import { Icon } from "../Icon.tsx";
+import { DayPilotDatePicker } from "./DayPilotDatePicker.tsx";
 
 export function FormattedDateInput({
   control,
@@ -19,20 +20,18 @@ export function FormattedDateInput({
   onChange: (value: string) => void;
 }) {
   const [draft, setDraft] = useState(() => (value ? formatDate(value, format) : ""));
+  const [pickerOpen, setPickerOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const pickerRef = useRef<HTMLInputElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const pickerId = useId();
   const parsed = draft ? parseDate(draft, format) : null;
 
-  function openPicker() {
-    if (disabled) return;
-    const picker = pickerRef.current;
-    if (!picker) return;
-    try {
-      picker.showPicker();
-    } catch {
-      picker.click();
-    }
-  }
+  const selectDate = useCallback((nextDate: string) => {
+    setDraft(formatDate(nextDate, format));
+    onChange(nextDate);
+    setPickerOpen(false);
+    inputRef.current?.focus();
+  }, [format, onChange]);
 
   useEffect(() => {
     setDraft(value ? formatDate(value, format) : "");
@@ -42,8 +41,31 @@ export function FormattedDateInput({
     inputRef.current?.setCustomValidity(draft && !parsed ? `Bitte das Datum im Format ${dateFormatLabels[format]} eingeben.` : "");
   }, [draft, format, parsed]);
 
+  useEffect(() => {
+    if (!pickerOpen) return;
+    function onPointerDown(event: PointerEvent) {
+      if (event.target instanceof Node && !wrapperRef.current?.contains(event.target)) setPickerOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setPickerOpen(false);
+      inputRef.current?.focus();
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [pickerOpen]);
+
+  useEffect(() => {
+    if (disabled) setPickerOpen(false);
+  }, [disabled]);
+
   return (
-    <div className="formatted-date-input">
+    <div ref={wrapperRef} className="formatted-date-input">
       <input
         {...control}
         ref={inputRef}
@@ -55,7 +77,7 @@ export function FormattedDateInput({
         value={draft}
         required
         disabled={disabled}
-        onClick={openPicker}
+        onClick={() => setPickerOpen(true)}
         onChange={(event) => {
           const nextDraft = event.target.value;
           const nextDate = parseDate(nextDraft, format);
@@ -64,29 +86,19 @@ export function FormattedDateInput({
           else if (!nextDraft) onChange("");
         }}
       />
-      <input
-        ref={pickerRef}
-        className="formatted-date-native-picker"
-        type="date"
-        value={value}
-        tabIndex={-1}
-        aria-hidden="true"
-        disabled={disabled}
-        onChange={(event) => {
-          const nextDate = event.target.value;
-          setDraft(nextDate ? formatDate(nextDate, format) : "");
-          onChange(nextDate);
-        }}
-      />
       <button
         type="button"
         className="formatted-date-picker-trigger"
         aria-label={`${label}: Datum auswählen`}
+        aria-haspopup="dialog"
+        aria-expanded={pickerOpen}
+        aria-controls={pickerOpen ? pickerId : undefined}
         disabled={disabled}
-        onClick={openPicker}
+        onClick={() => setPickerOpen((open) => !open)}
       >
         <Icon name="calendar" size={17} />
       </button>
+      {pickerOpen && <DayPilotDatePicker id={pickerId} label={label} value={value} onSelect={selectDate} />}
     </div>
   );
 }
