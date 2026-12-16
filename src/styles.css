@@ -838,6 +838,14 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
 .reservation-position-row .field { min-width: 0; }
 .reservation-position-label { display: none; }
 .reservation-position-actions { display: flex; align-items: center; min-height: 38px; }
+.occupancy-input { display: grid; grid-template-columns: minmax(0, 1fr) 36px; gap: 4px; min-width: 0; }
+.occupancy-input > input { width: 100%; min-width: 0; padding: 0 6px; text-align: center; font-variant-numeric: tabular-nums; }
+.occupancy-input > input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.occupancy-input > input { appearance: textfield; }
+.occupancy-input > button { display: inline-flex; align-items: center; justify-content: center; width: 36px; min-height: var(--control-h); padding: 0; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--accent-ink); cursor: pointer; }
+.occupancy-input > button:hover:not(:disabled) { border-color: var(--accent); background: var(--hover); }
+.occupancy-input > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.occupancy-input > button:disabled { opacity: .5; cursor: default; }
 .price-input { position: relative; min-width: 0; }
 .price-input > input { width: 100%; min-width: 0; padding-right: 40px; }
 .price-keypad-trigger { position: absolute; top: 4px; right: 4px; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }

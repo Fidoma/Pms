@@ -33,6 +33,12 @@ function roomOccupancies(room: RoomPickerOption | undefined): number[] {
   return configured.length > 0 ? configured : Array.from({ length: room.capacity }, (_, index) => index + 1);
 }
 
+export function nextOccupancy(occupancy: string, room: RoomPickerOption | undefined): string {
+  const maximum = room ? Math.max(room.capacity, ...roomOccupancies(room)) : 1;
+  const current = Number(occupancy);
+  return String(Math.min(Number.isInteger(current) && current >= 1 ? current + 1 : 1, maximum));
+}
+
 export function roomSelectionPatch(
   position: ReservationPositionDraft,
   room: RoomPickerOption | undefined,
@@ -218,29 +224,43 @@ export function ReservationPositions({
           <Field label={<span className="reservation-position-label">Personen</span>}>
             {(control) => {
               const room = rooms.find((candidate) => candidate.id === position.roomId);
+              const maximumOccupancy = room ? Math.max(room.capacity, ...roomOccupancies(room)) : 1;
+              const article = articles.find((candidate) => candidate.id === position.articleId);
+
+              function changeOccupancy(occupancy: string) {
+                update(position.key, {
+                  occupancy,
+                  unitPrice:
+                    article && article.id !== defaultArticle?.id
+                      ? euroInput(article.unitPrice)
+                      : standardPrice(room, Number(occupancy), defaultArticle),
+                });
+              }
+
               return (
-                <select
-                  {...control}
-                  aria-label={`Personen Position ${index + 1}`}
-                  value={position.occupancy}
-                  required
-                  disabled={disabled || !room}
-                  onChange={(event) => {
-                    const occupancy = Number(event.target.value);
-                    const article = articles.find((candidate) => candidate.id === position.articleId);
-                    update(position.key, {
-                      occupancy: event.target.value,
-                      unitPrice:
-                        article && article.id !== defaultArticle?.id ? euroInput(article.unitPrice) : standardPrice(room, occupancy, defaultArticle),
-                    });
-                  }}
-                >
-                  {roomOccupancies(room).map((occupancy) => (
-                    <option key={occupancy} value={occupancy}>
-                      {occupancy}
-                    </option>
-                  ))}
-                </select>
+                <div className="occupancy-input">
+                  <input
+                    {...control}
+                    type="number"
+                    aria-label={`Personen Position ${index + 1}`}
+                    inputMode="numeric"
+                    min={1}
+                    max={maximumOccupancy}
+                    step={1}
+                    value={position.occupancy}
+                    required
+                    disabled={disabled || !room}
+                    onChange={(event) => changeOccupancy(event.target.value)}
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Personen in Position ${index + 1} um eins erhöhen`}
+                    disabled={disabled || !room || Number(position.occupancy) >= maximumOccupancy}
+                    onClick={() => changeOccupancy(nextOccupancy(position.occupancy, room))}
+                  >
+                    <Icon name="plus" size={17} />
+                  </button>
+                </div>
               );
             }}
           </Field>

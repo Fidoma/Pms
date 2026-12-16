@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { duplicateLastPosition, quantityFromDates, roomSelectionPatch, type ReservationPositionDraft } from "./ReservationPositions.tsx";
+import {
+  duplicateLastPosition,
+  nextOccupancy,
+  quantityFromDates,
+  roomSelectionPatch,
+  type ReservationPositionDraft,
+} from "./ReservationPositions.tsx";
 import type { ArticleOption } from "./ArticleSelectCombobox.tsx";
 import type { RoomPickerOption } from "./RoomNumberInput.tsx";
 
@@ -87,5 +93,30 @@ describe("Zimmerauswahl", () => {
   it("behält bei einem abweichenden Artikel dessen Preis", () => {
     const extra = { id: "extra", unitPrice: 12500 } as ArticleOption;
     expect(roomSelectionPatch({ ...position, articleId: "extra" }, room, extra, defaultArticle).unitPrice).toBe("125,00");
+  });
+});
+
+describe("Personenzahl erhöhen", () => {
+  const room: RoomPickerOption = {
+    id: "room-12",
+    number: "12",
+    name: "Doppelzimmer",
+    capacity: 2,
+    rates: [
+      { occupancy: 1, unitPrice: 7000 },
+      { occupancy: 2, unitPrice: 9000 },
+    ],
+  };
+
+  it("erhöht die aktuelle Personenzahl um eins", () => {
+    expect(nextOccupancy("1", room)).toBe("2");
+  });
+
+  it("überschreitet die maximale Belegung nicht", () => {
+    expect(nextOccupancy("2", room)).toBe("2");
+  });
+
+  it("beginnt bei einer leeren Eingabe wieder mit einer Person", () => {
+    expect(nextOccupancy("", room)).toBe("1");
   });
 });
