@@ -14,7 +14,7 @@ export function NewContactDialog({
 }: {
   rolle: "kunde" | "lieferant";
   name: string | null;
-  onSaved: (saved: { id: string; name: string }) => void;
+  onSaved: (saved: Awaited<ReturnType<typeof saveHabenContact>>) => void;
   onPickExisting: (id: string) => void;
   onClose: () => void;
 }) {

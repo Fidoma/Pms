@@ -6,7 +6,7 @@ import { errorMessage } from "../../lib/format.ts";
 import type { Notice } from "../../lib/use-action.ts";
 import { saveReservation, type getReservationFormOptions, type getReservations } from "../../server/functions/pms.ts";
 import { NewContactDialog } from "../NewContactDialog.tsx";
-import { CustomerCombobox } from "../CustomerCombobox.tsx";
+import { CustomerCombobox, type CustomerOption } from "../CustomerCombobox.tsx";
 import { Field } from "../Field.tsx";
 import { Icon } from "../Icon.tsx";
 import { quantityFromDates, ReservationPositions, type ReservationPositionDraft } from "./ReservationPositions.tsx";
@@ -31,6 +31,7 @@ export function ReservationForm({
   const save = useServerFn(saveReservation);
   const defaultArticle = options.articles.find((article) => article.id === options.defaultArticleId);
   const [contactId, setContactId] = useState(reservation?.contactId ?? "");
+  const [contacts, setContacts] = useState<CustomerOption[]>(options.contacts);
   const [newContactName, setNewContactName] = useState<string | null>(null);
   const [positions, setPositions] = useState<ReservationPositionDraft[]>(() =>
     reservation
@@ -141,6 +142,7 @@ export function ReservationForm({
         rolle="kunde"
         name={newContactName}
         onSaved={(saved) => {
+          setContacts((current) => [{ ...saved, isCustomer: true }, ...current.filter((contact) => contact.id !== saved.id)]);
           setContactId(saved.id);
         }}
         onPickExisting={setContactId}
@@ -154,7 +156,7 @@ export function ReservationForm({
               <div className="customer-input-with-add">
                 <CustomerCombobox
                   {...control}
-                  contacts={options.contacts}
+                  contacts={contacts}
                   contactId={contactId}
                   disabled={busy}
                   onChoose={setContactId}
