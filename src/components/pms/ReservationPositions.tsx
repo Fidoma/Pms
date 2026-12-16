@@ -6,6 +6,7 @@ import { Icon } from "../Icon.tsx";
 import { ArticleSelectCombobox } from "./ArticleSelectCombobox.tsx";
 import { PriceKeypadDialog } from "./PriceKeypadDialog.tsx";
 import { FormattedDateInput } from "./FormattedDateInput.tsx";
+import { RoomNumberInput, type RoomPickerOption } from "./RoomNumberInput.tsx";
 
 export interface ReservationPositionDraft {
   key: number;
@@ -19,25 +20,33 @@ export interface ReservationPositionDraft {
   description: string;
 }
 
-interface RoomOption {
-  id: string;
-  number: string;
-  name: string;
-  capacity: number;
-  rates: { occupancy: number; unitPrice: number }[];
-}
-
 const euroInput = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
 
-function standardPrice(room: RoomOption | undefined, occupancy: number, fallback?: ArticleOption): string {
+function standardPrice(room: RoomPickerOption | undefined, occupancy: number, fallback?: ArticleOption): string {
   const rate = room?.rates.find((candidate) => candidate.occupancy === occupancy);
   return rate ? euroInput(rate.unitPrice) : fallback ? euroInput(fallback.unitPrice) : "";
 }
 
-function roomOccupancies(room: RoomOption | undefined): number[] {
+function roomOccupancies(room: RoomPickerOption | undefined): number[] {
   if (!room) return [1];
   const configured = room.rates.map((rate) => rate.occupancy).sort((left, right) => left - right);
   return configured.length > 0 ? configured : Array.from({ length: room.capacity }, (_, index) => index + 1);
+}
+
+export function roomSelectionPatch(
+  position: ReservationPositionDraft,
+  room: RoomPickerOption | undefined,
+  article: ArticleOption | undefined,
+  defaultArticle: ArticleOption | undefined,
+): Pick<ReservationPositionDraft, "roomId" | "occupancy" | "unitPrice"> {
+  const currentOccupancy = Number(position.occupancy);
+  const occupancies = roomOccupancies(room);
+  const occupancy = occupancies.includes(currentOccupancy) ? currentOccupancy : occupancies[0]!;
+  return {
+    roomId: room?.id ?? "",
+    occupancy: String(occupancy),
+    unitPrice: article && article.id !== defaultArticle?.id ? euroInput(article.unitPrice) : standardPrice(room, occupancy, defaultArticle),
+  };
 }
 
 export function quantityFromDates(arrivalDate: string, departureDate: string): string {
@@ -70,7 +79,7 @@ export function ReservationPositions({
   onChange,
 }: {
   positions: ReservationPositionDraft[];
-  rooms: RoomOption[];
+  rooms: RoomPickerOption[];
   articles: ArticleOption[];
   defaultArticle?: ArticleOption;
   dateFormat: DateFormat;
@@ -82,6 +91,13 @@ export function ReservationPositions({
 
   function update(key: number, patch: Partial<ReservationPositionDraft>) {
     onChange(positions.map((position) => (position.key === key ? { ...position, ...patch } : position)));
+  }
+
+  function selectRoom(position: ReservationPositionDraft, room: RoomPickerOption | null) {
+    update(
+      position.key,
+      roomSelectionPatch(position, room ?? undefined, articles.find((article) => article.id === position.articleId), defaultArticle),
+    );
   }
 
   function add() {
@@ -110,79 +126,18 @@ export function ReservationPositions({
     <section className="reservation-positions" aria-labelledby="reservation-positions-heading">
       <h3 id="reservation-positions-heading">Positionen</h3>
       <div className="reservation-position-row head" aria-hidden="true">
-        <div>Zimmer</div>
-        <div className="num">Personen</div>
         <div>Artikel</div>
-        <div className="num">Preis</div>
-        <div className="num">Anzahl</div>
         <div>Anreise</div>
         <div>Abreise</div>
+        <div className="num">Anzahl</div>
+        <div>Zimmer</div>
+        <div className="num">Personen</div>
         <div>Beschreibung</div>
+        <div className="num">Preis</div>
         <div />
       </div>
       {positions.map((position, index) => (
         <div className="reservation-position-row" key={position.key}>
-          <Field label={<span className="reservation-position-label">Zimmer</span>}>
-            {(control) => (
-              <select
-                {...control}
-                aria-label={`Zimmer Position ${index + 1}`}
-                value={position.roomId}
-                required
-                disabled={disabled}
-                onChange={(event) => {
-                  const room = rooms.find((candidate) => candidate.id === event.target.value);
-                  const article = articles.find((candidate) => candidate.id === position.articleId);
-                  const currentOccupancy = Number(position.occupancy);
-                  const occupancies = roomOccupancies(room);
-                  const occupancy = occupancies.includes(currentOccupancy) ? currentOccupancy : occupancies[0]!;
-                  update(position.key, {
-                    roomId: event.target.value,
-                    occupancy: String(occupancy),
-                    unitPrice:
-                      article && article.id !== defaultArticle?.id ? euroInput(article.unitPrice) : standardPrice(room, occupancy, defaultArticle),
-                  });
-                }}
-              >
-                <option value="">Bitte auswählen</option>
-                {rooms.map((room) => (
-                  <option key={room.id} value={room.id}>
-                    {room.number}
-                    {room.name ? ` · ${room.name}` : ""}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <Field label={<span className="reservation-position-label">Personen</span>}>
-            {(control) => {
-              const room = rooms.find((candidate) => candidate.id === position.roomId);
-              return (
-                <select
-                  {...control}
-                  aria-label={`Personen Position ${index + 1}`}
-                  value={position.occupancy}
-                  required
-                  disabled={disabled || !room}
-                  onChange={(event) => {
-                    const occupancy = Number(event.target.value);
-                    const article = articles.find((candidate) => candidate.id === position.articleId);
-                    update(position.key, {
-                      occupancy: event.target.value,
-                      unitPrice:
-                        article && article.id !== defaultArticle?.id ? euroInput(article.unitPrice) : standardPrice(room, occupancy, defaultArticle),
-                    });
-                  }}
-                >
-                  {roomOccupancies(room).map((occupancy) => (
-                    <option key={occupancy} value={occupancy}>
-                      {occupancy}
-                    </option>
-                  ))}
-                </select>
-              );
-            }}
-          </Field>
           <Field label={<span className="reservation-position-label">Artikel</span>}>
             {() => (
               <ArticleSelectCombobox
@@ -203,44 +158,6 @@ export function ReservationPositions({
                       : {}),
                   })
                 }
-              />
-            )}
-          </Field>
-          <Field label={<span className="reservation-position-label">Preis</span>}>
-            {(control) => (
-              <div className="price-input">
-                <input
-                  {...control}
-                  aria-label={`Preis Position ${index + 1} in Euro`}
-                  inputMode="decimal"
-                  value={position.unitPrice}
-                  required
-                  disabled={disabled}
-                  onChange={(event) => update(position.key, { unitPrice: event.target.value })}
-                />
-                <button
-                  type="button"
-                  className="price-keypad-trigger"
-                  aria-label={`Preis Position ${index + 1} über Zahlenfeld eingeben`}
-                  aria-haspopup="dialog"
-                  disabled={disabled}
-                  onClick={() => setPricePositionKey(position.key)}
-                >
-                  <Icon name="calculator" size={17} />
-                </button>
-              </div>
-            )}
-          </Field>
-          <Field label={<span className="reservation-position-label">Anzahl</span>}>
-            {(control) => (
-              <input
-                {...control}
-                aria-label={`Anzahl Position ${index + 1}`}
-                inputMode="decimal"
-                value={position.quantity}
-                required
-                disabled={disabled}
-                onChange={(event) => update(position.key, { quantity: event.target.value })}
               />
             )}
           </Field>
@@ -272,6 +189,61 @@ export function ReservationPositions({
               />
             )}
           </Field>
+          <Field label={<span className="reservation-position-label">Anzahl</span>}>
+            {(control) => (
+              <input
+                {...control}
+                aria-label={`Anzahl Position ${index + 1}`}
+                inputMode="decimal"
+                value={position.quantity}
+                required
+                disabled={disabled}
+                onChange={(event) => update(position.key, { quantity: event.target.value })}
+              />
+            )}
+          </Field>
+          <Field label={<span className="reservation-position-label">Zimmer</span>}>
+            {(control) => (
+              <RoomNumberInput
+                control={control}
+                label={`Zimmer Position ${index + 1}`}
+                position={index + 1}
+                rooms={rooms}
+                roomId={position.roomId}
+                disabled={disabled}
+                onPick={(room) => selectRoom(position, room)}
+              />
+            )}
+          </Field>
+          <Field label={<span className="reservation-position-label">Personen</span>}>
+            {(control) => {
+              const room = rooms.find((candidate) => candidate.id === position.roomId);
+              return (
+                <select
+                  {...control}
+                  aria-label={`Personen Position ${index + 1}`}
+                  value={position.occupancy}
+                  required
+                  disabled={disabled || !room}
+                  onChange={(event) => {
+                    const occupancy = Number(event.target.value);
+                    const article = articles.find((candidate) => candidate.id === position.articleId);
+                    update(position.key, {
+                      occupancy: event.target.value,
+                      unitPrice:
+                        article && article.id !== defaultArticle?.id ? euroInput(article.unitPrice) : standardPrice(room, occupancy, defaultArticle),
+                    });
+                  }}
+                >
+                  {roomOccupancies(room).map((occupancy) => (
+                    <option key={occupancy} value={occupancy}>
+                      {occupancy}
+                    </option>
+                  ))}
+                </select>
+              );
+            }}
+          </Field>
           <Field label={<span className="reservation-position-label">Beschreibung</span>}>
             {(control) => (
               <input
@@ -283,6 +255,31 @@ export function ReservationPositions({
                 disabled={disabled}
                 onChange={(event) => update(position.key, { description: event.target.value })}
               />
+            )}
+          </Field>
+          <Field label={<span className="reservation-position-label">Preis</span>}>
+            {(control) => (
+              <div className="price-input">
+                <input
+                  {...control}
+                  aria-label={`Preis Position ${index + 1} in Euro`}
+                  inputMode="decimal"
+                  value={position.unitPrice}
+                  required
+                  disabled={disabled}
+                  onChange={(event) => update(position.key, { unitPrice: event.target.value })}
+                />
+                <button
+                  type="button"
+                  className="price-keypad-trigger"
+                  aria-label={`Preis Position ${index + 1} über Zahlenfeld eingeben`}
+                  aria-haspopup="dialog"
+                  disabled={disabled}
+                  onClick={() => setPricePositionKey(position.key)}
+                >
+                  <Icon name="calculator" size={17} />
+                </button>
+              </div>
             )}
           </Field>
           <div className="reservation-position-actions">

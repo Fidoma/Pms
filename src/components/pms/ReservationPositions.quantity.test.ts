@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { duplicateLastPosition, quantityFromDates, type ReservationPositionDraft } from "./ReservationPositions.tsx";
+import { duplicateLastPosition, quantityFromDates, roomSelectionPatch, type ReservationPositionDraft } from "./ReservationPositions.tsx";
+import type { ArticleOption } from "./ArticleSelectCombobox.tsx";
+import type { RoomPickerOption } from "./RoomNumberInput.tsx";
 
 describe("Reservierungsmenge", () => {
   it("berechnet die Anzahl aus Anreise und Abreise", () => {
@@ -47,5 +49,43 @@ describe("Reservierungsposition duplizieren", () => {
     }));
 
     expect(duplicateLastPosition(positions)).toBe(positions);
+  });
+});
+
+describe("Zimmerauswahl", () => {
+  const position: ReservationPositionDraft = {
+    key: 1,
+    roomId: "",
+    occupancy: "2",
+    articleId: "standard",
+    unitPrice: "",
+    quantity: "1",
+    arrivalDate: "2027-01-10",
+    departureDate: "2027-01-11",
+    description: "",
+  };
+  const room: RoomPickerOption = {
+    id: "room-12",
+    number: "12",
+    name: "Doppelzimmer",
+    capacity: 2,
+    rates: [
+      { occupancy: 1, unitPrice: 7000 },
+      { occupancy: 2, unitPrice: 9000 },
+    ],
+  };
+  const defaultArticle = { id: "standard", unitPrice: 5000 } as ArticleOption;
+
+  it("übernimmt Zimmer, Belegung und den passenden Zimmerpreis", () => {
+    expect(roomSelectionPatch(position, room, defaultArticle, defaultArticle)).toEqual({
+      roomId: "room-12",
+      occupancy: "2",
+      unitPrice: "90,00",
+    });
+  });
+
+  it("behält bei einem abweichenden Artikel dessen Preis", () => {
+    const extra = { id: "extra", unitPrice: 12500 } as ArticleOption;
+    expect(roomSelectionPatch({ ...position, articleId: "extra" }, room, extra, defaultArticle).unitPrice).toBe("125,00");
   });
 });

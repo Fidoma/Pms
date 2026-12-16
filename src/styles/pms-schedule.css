@@ -150,7 +150,7 @@
 .reservation-form { max-width: 1440px; }
 .reservation-positions { display: grid; gap: 12px; }
 .reservation-positions h3 { margin: 4px 0 0; font-size: 15px; }
-.reservation-position-row { display: grid; grid-template-columns: minmax(120px, .65fr) minmax(76px, .35fr) minmax(180px, 1fr) minmax(105px, .5fr) minmax(82px, .4fr) minmax(130px, .6fr) minmax(130px, .6fr) minmax(150px, .85fr) 36px; gap: 8px; align-items: end; }
+.reservation-position-row { display: grid; grid-template-columns: minmax(160px, 1fr) repeat(2, 144px) repeat(3, 110px) minmax(160px, .9fr) 110px 36px; gap: 8px; align-items: end; }
 .reservation-position-row.head { color: var(--muted); font-size: 12px; font-weight: 600; padding: 0 4px; }
 .reservation-position-row .field { min-width: 0; }
 .room-rate-editor { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 16px; }
