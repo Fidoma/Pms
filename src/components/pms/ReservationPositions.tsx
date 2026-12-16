@@ -129,11 +129,11 @@ export function ReservationPositions({
         <div>Artikel</div>
         <div>Anreise</div>
         <div>Abreise</div>
-        <div className="num">Anzahl</div>
+        <div>Anzahl</div>
         <div>Zimmer</div>
-        <div className="num">Personen</div>
+        <div>Personen</div>
         <div>Beschreibung</div>
-        <div className="num">Preis</div>
+        <div>Preis</div>
         <div />
       </div>
       {positions.map((position, index) => (
