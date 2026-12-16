@@ -132,8 +132,8 @@ export function ReservationPositions({
         <div>Anzahl</div>
         <div>Zimmer</div>
         <div>Personen</div>
-        <div>Beschreibung</div>
         <div>Preis</div>
+        <div>Beschreibung</div>
         <div />
       </div>
       {positions.map((position, index) => (
@@ -244,19 +244,6 @@ export function ReservationPositions({
               );
             }}
           </Field>
-          <Field label={<span className="reservation-position-label">Beschreibung</span>}>
-            {(control) => (
-              <input
-                {...control}
-                aria-label={`Beschreibung Position ${index + 1} (optional)`}
-                value={position.description}
-                maxLength={2000}
-                placeholder="optional"
-                disabled={disabled}
-                onChange={(event) => update(position.key, { description: event.target.value })}
-              />
-            )}
-          </Field>
           <Field label={<span className="reservation-position-label">Preis</span>}>
             {(control) => (
               <div className="price-input">
@@ -280,6 +267,19 @@ export function ReservationPositions({
                   <Icon name="calculator" size={17} />
                 </button>
               </div>
+            )}
+          </Field>
+          <Field label={<span className="reservation-position-label">Beschreibung</span>}>
+            {(control) => (
+              <input
+                {...control}
+                aria-label={`Beschreibung Position ${index + 1} (optional)`}
+                value={position.description}
+                maxLength={2000}
+                placeholder="optional"
+                disabled={disabled}
+                onChange={(event) => update(position.key, { description: event.target.value })}
+              />
             )}
           </Field>
           <div className="reservation-position-actions">

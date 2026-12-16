@@ -832,7 +832,7 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
 .reservation-form { max-width: 1440px; }
 .reservation-positions { display: grid; gap: 10px; container-type: inline-size; }
 .reservation-positions h3 { margin: 4px 0 0; font-size: 15px; }
-.reservation-position-row { display: grid; grid-template-columns: minmax(268px, 1.2fr) repeat(2, 150px) repeat(3, 88px) minmax(128px, 1fr) 112px 36px; gap: 8px; align-items: end; }
+.reservation-position-row { display: grid; grid-template-columns: minmax(268px, 1.2fr) repeat(2, 150px) repeat(3, 88px) 112px minmax(128px, 1fr) 36px; gap: 8px; align-items: end; }
 .reservation-position-row.head { color: var(--muted); font-size: 12px; font-weight: 600; }
 .reservation-position-row .combobox input { padding-right: 36px; }
 .reservation-position-row .field { min-width: 0; }
