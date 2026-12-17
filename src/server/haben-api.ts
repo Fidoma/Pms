@@ -83,7 +83,7 @@ export interface HabenInvoiceDraftInput {
 
 type Page<T> = { data: T[]; total: number };
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function requestResponse(path: string, init?: RequestInit): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`${env().HABEN_API_URL.replace(/\/$/, "")}${path}`, {
@@ -100,6 +100,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     console.error("Haben-API ist nicht erreichbar", error);
     throw new UserError("Haben ist derzeit nicht erreichbar. Bitte starte Haben und versuche es erneut.");
   }
+  return response;
+}
+
+async function ensureSuccessful(response: Response): Promise<void> {
   if (!response.ok) {
     let message = `Haben-API antwortet mit ${response.status}.`;
     try {
@@ -110,6 +114,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw new UserError(message);
   }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await requestResponse(path, init);
+  await ensureSuccessful(response);
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
 }
 
@@ -120,6 +129,19 @@ const withPublicUrl = <T extends HabenInvoiceSummary>(invoice: T): T => ({ ...in
 
 export const listHabenInvoices = async () => (await request<Page<HabenInvoiceSummary>>("/rechnungen?externalSource=pms&limit=500")).data.map(withPublicUrl);
 export const getHabenInvoice = async (id: string) => withPublicUrl(await request<HabenInvoice>(`/rechnungen/${encodeURIComponent(id)}`));
+
+export async function getHabenInvoicePdf(id: string): Promise<Response> {
+  const response = await requestResponse(`/rechnungen/${encodeURIComponent(id)}/pdf`, { headers: { Accept: "application/pdf" } });
+  await ensureSuccessful(response);
+  return response;
+}
+
+export async function finalizeHabenInvoice(id: string) {
+  return withPublicUrl(await request<HabenInvoice>(`/rechnungen/${encodeURIComponent(id)}/festschreiben`, {
+    method: "POST",
+    body: JSON.stringify({ senden: false }),
+  }));
+}
 
 export function createHabenContact(input: { name: string; email?: string; strasse?: string; plz?: string; ort?: string; land?: string; telefon?: string; ustId?: string }) {
   return request<HabenContact>("/kontakte", { method: "POST", body: JSON.stringify(input) });

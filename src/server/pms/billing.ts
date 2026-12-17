@@ -1,4 +1,4 @@
-import { createHabenInvoice, getHabenInvoice, listHabenInvoices, updateHabenInvoice } from "../haben-api.ts";
+import { createHabenInvoice, finalizeHabenInvoice, getHabenInvoice, listHabenInvoices, updateHabenInvoice } from "../haben-api.ts";
 
 const germanDayAndMonth = (value: string) => `${value.slice(8, 10)}.${value.slice(5, 7)}`;
 
@@ -8,6 +8,7 @@ export const pmsInvoicePeriod = (arrivalDate: string, departureDate: string) =>
 
 export const listPmsInvoices = listHabenInvoices;
 export const getPmsInvoice = getHabenInvoice;
+export const finalizePmsInvoice = finalizeHabenInvoice;
 
 export async function createPmsInvoiceDraft(input: Parameters<typeof createHabenInvoice>[0]) {
   return createHabenInvoice(input);

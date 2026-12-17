@@ -1,5 +1,5 @@
 /** Öffentliche Modulgrenze des Property-Management-Systems. */
-export { getPmsInvoice, listPmsInvoices } from "./billing.ts";
+export { finalizePmsInvoice, getPmsInvoice, listPmsInvoices } from "./billing.ts";
 export {
   importReservation,
   matchingCustomer,

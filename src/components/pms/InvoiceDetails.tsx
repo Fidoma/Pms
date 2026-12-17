@@ -1,4 +1,5 @@
 import { useServerFn } from "@tanstack/react-start";
+import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ConfirmDialog } from "../ConfirmDialog.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
@@ -7,6 +8,7 @@ import { formatEuro } from "../../lib/money.ts";
 import { useAction } from "../../lib/use-action.ts";
 import {
   getPmsInvoiceDetails,
+  finalizePmsInvoiceDraft,
   getPmsTerminalPaymentState,
   refreshPmsTerminalPayment,
   startPmsTerminalPayment,
@@ -47,23 +49,29 @@ const statusLabel: Record<Attempt["status"], string> = {
 
 /** Rechnungsdaten kommen aus der unveränderten Haben-API; Terminalstatus führt ausschließlich das PMS. */
 export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; dateFormat: DateFormat }) {
-  const draft = invoice.status === "draft";
-  const payable = !draft && invoice.kind === "rechnung" && invoice.currency === "EUR" && invoice.open > 0;
+  const router = useRouter();
+  const [currentInvoice, setCurrentInvoice] = useState(invoice);
+  const draft = currentInvoice.status === "draft";
+  const payable = !draft && currentInvoice.kind === "rechnung" && currentInvoice.currency === "EUR" && currentInvoice.open > 0;
   const loadState = useServerFn(getPmsTerminalPaymentState);
   const startPayment = useServerFn(startPmsTerminalPayment);
   const refreshPayment = useServerFn(refreshPmsTerminalPayment);
+  const finalizeInvoice = useServerFn(finalizePmsInvoiceDraft);
   const action = useAction();
   const [payment, setPayment] = useState<PaymentState | null>(null);
-  const [confirming, setConfirming] = useState(false);
+  const [confirmingPayment, setConfirmingPayment] = useState(false);
+  const [confirmingFinalize, setConfirmingFinalize] = useState(false);
+
+  useEffect(() => setCurrentInvoice(invoice), [invoice]);
 
   useEffect(() => {
     if (!payable) return;
-    void action.run(async () => setPayment(await loadState({ data: { invoiceId: invoice.id } })));
-  }, [invoice.id, payable]);
+    void action.run(async () => setPayment(await loadState({ data: { invoiceId: currentInvoice.id } })));
+  }, [currentInvoice.id, payable]);
 
   async function refresh() {
     await action.run(async () => {
-      const attempt = await refreshPayment({ data: { invoiceId: invoice.id } });
+      const attempt = await refreshPayment({ data: { invoiceId: currentInvoice.id } });
       setPayment((current) => current && ({ ...current, attempt }));
     });
   }
@@ -76,9 +84,16 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
 
   async function start() {
     await action.run(async () => {
-      const attempt = await startPayment({ data: { invoiceId: invoice.id } });
+      const attempt = await startPayment({ data: { invoiceId: currentInvoice.id } });
       setPayment((current) => current && ({ ...current, attempt }));
     });
+  }
+
+  async function finalize() {
+    await action.run(async () => {
+      setCurrentInvoice(await finalizeInvoice({ data: { id: currentInvoice.id } }));
+      await router.invalidate();
+    }, "Die Rechnung wurde festgeschrieben. Das PDF ist jetzt verfügbar.");
   }
 
   const attempt = payment?.attempt ?? null;
@@ -90,18 +105,18 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
       <header className="invoice-view-head">
         <div>
           <div className="eyebrow">{draft ? "Rechnungsentwurf" : "Rechnung"}</div>
-          <h3>{invoice.number ?? "Noch nicht festgeschrieben"}</h3>
-          <p>{invoice.customer}</p>
+          <h3>{currentInvoice.number ?? "Noch nicht festgeschrieben"}</h3>
+          <p>{currentInvoice.customer}</p>
         </div>
-        <span className={`invoice-status invoice-status-${invoice.listStatus}`}>{invoiceStatusLabel(invoice.listStatus)}</span>
+        <span className={`invoice-status invoice-status-${currentInvoice.listStatus}`}>{invoiceStatusLabel(currentInvoice.listStatus)}</span>
       </header>
 
-      {invoice.intro && <p className="invoice-copy">{invoice.intro}</p>}
+      {currentInvoice.intro && <p className="invoice-copy">{currentInvoice.intro}</p>}
 
       <dl className="invoice-meta">
-        <div><dt>Rechnungsdatum</dt><dd>{formatDate(invoice.issueDate, dateFormat)}</dd></div>
-        <div><dt>Fällig am</dt><dd>{formatDate(invoice.dueDate, dateFormat)}</dd></div>
-        {invoice.serviceFrom && invoice.serviceTo && <div><dt>Leistungszeitraum</dt><dd>{formatDate(invoice.serviceFrom, dateFormat)} – {formatDate(invoice.serviceTo, dateFormat)}</dd></div>}
+        <div><dt>Rechnungsdatum</dt><dd>{formatDate(currentInvoice.issueDate, dateFormat)}</dd></div>
+        <div><dt>Fällig am</dt><dd>{formatDate(currentInvoice.dueDate, dateFormat)}</dd></div>
+        {currentInvoice.serviceFrom && currentInvoice.serviceTo && <div><dt>Leistungszeitraum</dt><dd>{formatDate(currentInvoice.serviceFrom, dateFormat)} – {formatDate(currentInvoice.serviceTo, dateFormat)}</dd></div>}
       </dl>
 
       <div className="invoice-lines-wrap">
@@ -110,7 +125,7 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
             <tr><th>Pos.</th><th>Leistung</th><th className="num">Menge</th><th className="num">Einzelpreis</th><th className="num">Netto</th></tr>
           </thead>
           <tbody>
-            {invoice.lines.map((line) => (
+            {currentInvoice.lines.map((line) => (
               <tr key={line.position}>
                 <td>{line.position}</td>
                 <td>
@@ -128,18 +143,18 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
       </div>
 
       <dl className="invoice-totals">
-        <div><dt>Netto</dt><dd>{formatEuro(invoice.net)}</dd></div>
-        <div><dt>Umsatzsteuer</dt><dd>{formatEuro(invoice.tax)}</dd></div>
-        <div className="invoice-total"><dt>Gesamt</dt><dd>{formatEuro(invoice.gross)}</dd></div>
-        {!draft && <div><dt>Bezahlt</dt><dd>{formatEuro(invoice.paid)}</dd></div>}
-        {!draft && <div><dt>Offen</dt><dd>{formatEuro(invoice.open)}</dd></div>}
+        <div><dt>Netto</dt><dd>{formatEuro(currentInvoice.net)}</dd></div>
+        <div><dt>Umsatzsteuer</dt><dd>{formatEuro(currentInvoice.tax)}</dd></div>
+        <div className="invoice-total"><dt>Gesamt</dt><dd>{formatEuro(currentInvoice.gross)}</dd></div>
+        {!draft && <div><dt>Bezahlt</dt><dd>{formatEuro(currentInvoice.paid)}</dd></div>}
+        {!draft && <div><dt>Offen</dt><dd>{formatEuro(currentInvoice.open)}</dd></div>}
       </dl>
 
-      {invoice.note && <p className="invoice-copy invoice-note">{invoice.note}</p>}
+      {currentInvoice.note && <p className="invoice-copy invoice-note">{currentInvoice.note}</p>}
       <div className="banner">
         {draft
-          ? "Der Entwurf ist noch änderbar. Rechnungsnummer, PDF, E-Rechnung und Buchung entstehen erst beim Festschreiben in Haben."
-          : "Die Rechnung ist festgeschrieben. Buchhaltungsaktionen und das Original-PDF bleiben in Haben."}
+          ? "Der Entwurf ist noch änderbar. Rechnungsnummer, PDF, E-Rechnung und Buchung entstehen beim Festschreiben."
+          : "Die Rechnung ist festgeschrieben. Das Original-PDF wird sicher über das PMS bereitgestellt."}
       </div>
       {payable && payment && !payment.configured && <div className="banner banner-warn">Das Kartenterminal ist noch nicht konfiguriert.</div>}
       {payable && payment?.blockedByOtherInvoice && <div className="banner banner-warn">Am Kartenterminal läuft bereits die Zahlung einer anderen Rechnung.</div>}
@@ -159,12 +174,23 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
       )}
       <NoticeBanner notice={action.notice} />
       <div className="actions">
-        <a className="btn btn-primary" href={invoice.url} target="_blank" rel="noreferrer">
-          {draft ? "In Haben prüfen und festschreiben" : "In Haben öffnen"}
-        </a>
+        {draft ? (
+          <button type="button" className="btn btn-primary" disabled={action.busy} onClick={() => setConfirmingFinalize(true)}>
+            {action.busy ? "Wird festgeschrieben …" : "Rechnung festschreiben"}
+          </button>
+        ) : (
+          <>
+            <a className="btn btn-primary" href={`/api/v1/invoices/${encodeURIComponent(currentInvoice.id)}/pdf`} target="_blank" rel="noreferrer">
+              PDF anzeigen
+            </a>
+            <a className="btn" href={`/api/v1/invoices/${encodeURIComponent(currentInvoice.id)}/pdf?download=1`}>
+              PDF herunterladen
+            </a>
+          </>
+        )}
         {payable && (!attempt || retryable) && (
-          <button type="button" className="btn btn-primary" disabled={action.busy || !terminalReady} onClick={() => setConfirming(true)}>
-            {action.busy || payment === null ? "Terminal wird geprüft …" : `Bezahlen – ${formatEuro(invoice.open)}`}
+          <button type="button" className="btn btn-primary" disabled={action.busy || !terminalReady} onClick={() => setConfirmingPayment(true)}>
+            {action.busy || payment === null ? "Terminal wird geprüft …" : `Bezahlen – ${formatEuro(currentInvoice.open)}`}
           </button>
         )}
         {payable && attempt && (unresolved || activeStatuses.includes(attempt.status)) && (
@@ -174,17 +200,33 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
         )}
       </div>
       <ConfirmDialog
-        open={confirming}
-        title={`Rechnung ${invoice.number} am Terminal bezahlen?`}
+        open={confirmingPayment}
+        title={`Rechnung ${currentInvoice.number} am Terminal bezahlen?`}
         confirmLabel="Zahlung starten"
         facts={[
-          { label: "Kunde", value: invoice.customer },
-          { label: "Offener Betrag", value: formatEuro(invoice.open), strong: true },
+          { label: "Kunde", value: currentInvoice.customer },
+          { label: "Offener Betrag", value: formatEuro(currentInvoice.open), strong: true },
         ]}
-        onClose={() => setConfirming(false)}
+        onClose={() => setConfirmingPayment(false)}
         onConfirm={() => void start()}
       >
         <p>Am Kartenterminal wird genau dieser Betrag angefordert. Während des Vorgangs darf keine zweite Zahlung gestartet werden.</p>
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={confirmingFinalize}
+        title="Rechnungsentwurf festschreiben?"
+        confirmLabel="Verbindlich festschreiben"
+        danger
+        acknowledge="Ich habe die Rechnungsdaten geprüft und möchte die Rechnung endgültig festschreiben."
+        facts={[
+          { label: "Kunde", value: currentInvoice.customer },
+          { label: "Rechnungsbetrag", value: formatEuro(currentInvoice.gross), strong: true },
+        ]}
+        onClose={() => setConfirmingFinalize(false)}
+        onConfirm={() => void finalize()}
+      >
+        <p>Haben vergibt die endgültige Rechnungsnummer und erzeugt PDF, E-Rechnung und Buchung. Danach kann die Rechnung nicht mehr bearbeitet werden; Korrektur oder Storno erfolgen weiterhin in Haben.</p>
+        <p>Die Rechnung wird bei diesem Schritt nicht automatisch per E-Mail versendet.</p>
       </ConfirmDialog>
     </div>
   );

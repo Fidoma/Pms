@@ -9,6 +9,7 @@ import {
   defaultScheduleRange,
   getTourismReport,
   getPmsInvoice,
+  finalizePmsInvoice,
   hotelStatistics,
   prefillTourismReport,
   listReservations,
@@ -68,6 +69,11 @@ export const getPmsInvoiceDetails = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid() }))
   .handler(({ data }) => getPmsInvoice(data.id));
+
+export const finalizePmsInvoiceDraft = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ id: z.uuid() }))
+  .handler(({ data }) => finalizePmsInvoice(data.id));
 
 export const getPmsTerminalPaymentState = createServerFn({ method: "GET" })
   .middleware([authMiddleware])

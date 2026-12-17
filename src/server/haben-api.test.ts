@@ -2,7 +2,7 @@ import { createServer, type Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 let server: Server;
-let received: { authorization: string | undefined; method: string | undefined; path: string | undefined; body: Record<string, unknown> } | undefined;
+let received: { accept: string | undefined; authorization: string | undefined; method: string | undefined; path: string | undefined; body: Record<string, unknown> } | undefined;
 
 beforeAll(async () => {
   process.env.DATABASE_URL = "postgres://pms:pms@localhost:5544/pms";
@@ -17,6 +17,7 @@ beforeAll(async () => {
     request.on("end", () => {
       const text = Buffer.concat(chunks).toString("utf8");
       received = {
+        accept: request.headers.accept,
         authorization: request.headers.authorization,
         method: request.method,
         path: request.url,
@@ -92,5 +93,26 @@ describe("Haben-Anbindung", () => {
     });
     expect(received?.body).not.toHaveProperty("externalSource");
     expect(received?.body).not.toHaveProperty("externalId");
+  });
+
+  it("schreibt einen Rechnungsentwurf ohne automatischen E-Mail-Versand fest", async () => {
+    const { finalizeHabenInvoice } = await import("./haben-api.ts");
+    await finalizeHabenInvoice("00000000-0000-4000-8000-000000000001");
+    expect(received).toMatchObject({
+      method: "POST",
+      path: "/api/v1/rechnungen/00000000-0000-4000-8000-000000000001/festschreiben",
+      body: { senden: false },
+    });
+  });
+
+  it("lädt das Original-PDF mit dem Haben-Token serverseitig", async () => {
+    const { getHabenInvoicePdf } = await import("./haben-api.ts");
+    await getHabenInvoicePdf("00000000-0000-4000-8000-000000000001");
+    expect(received).toMatchObject({
+      accept: "application/pdf",
+      authorization: "Bearer hb_test_token",
+      method: "GET",
+      path: "/api/v1/rechnungen/00000000-0000-4000-8000-000000000001/pdf",
+    });
   });
 });
