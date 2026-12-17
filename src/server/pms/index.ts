@@ -40,7 +40,13 @@ export {
   type ScheduleRoom,
 } from "./schedule.ts";
 export { hotelStatistics, roomStatistics, roomStatisticsPeriods, roomStatisticsRange, type RoomStatisticsPeriod } from "./room-statistics.ts";
-export { refreshInvoiceTerminalPayment, startInvoiceTerminalPayment, terminalPaymentState } from "./terminal-payments.ts";
+export { refreshInvoiceTerminalPayment, refreshTerminalPaymentAttempt, startInvoiceTerminalPayment, terminalPaymentState } from "./terminal-payments.ts";
+export {
+  listTerminalPaymentHistory,
+  recheckTerminalPaymentStatus,
+  terminalPaymentDetail,
+  terminalPaymentHistoryQuerySchema,
+} from "./terminal-payment-history.ts";
 export {
   getPmsSettings,
   PmsSettingsError,

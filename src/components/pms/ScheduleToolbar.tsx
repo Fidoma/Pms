@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { Icon } from "../Icon.tsx";
 import type { getReservations } from "../../server/functions/pms.ts";
@@ -46,6 +47,10 @@ export function ScheduleToolbar({
   return (
     <div className="schedule-toolbar" aria-label="PMS-Aktionen">
       <div className="schedule-toolbar-actions">
+        <Link to="/terminalzahlungen" className="btn schedule-toolbar-terminal-link" title="Terminalzahlungen">
+          <Icon name="receipt" size={17} />
+          <span>Terminalzahlungen</span>
+        </Link>
         <button type="button" className="btn btn-primary" aria-label="+ Reservierung" title="Reservierung anlegen" onClick={onCreateReservation}>
           <Icon name="calendar" size={17} />
         </button>

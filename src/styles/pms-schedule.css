@@ -2,6 +2,7 @@
 .schedule-toolbar { position: relative; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .schedule-toolbar-actions { display: flex; align-items: center; gap: 8px; }
 .schedule-toolbar-actions .btn, .schedule-settings { display: inline-flex; width: 34px; min-width: 34px; min-height: 34px; align-items: center; justify-content: center; padding: 8px; }
+.schedule-toolbar-actions .schedule-toolbar-terminal-link { width: auto; gap: 7px; padding: 6px 10px; white-space: nowrap; }
 .schedule-search { position: relative; width: min(360px, 100%); min-width: 240px; margin-left: auto; }
 .schedule-search > svg { position: absolute; z-index: 1; top: 50%; left: 11px; color: var(--muted); pointer-events: none; transform: translateY(-50%); }
 .schedule-search input { width: 100%; min-height: 34px; padding-left: 36px; }
@@ -12,6 +13,62 @@
 .schedule-search-results span { color: var(--muted); font-size: 12px; }
 .schedule-room-link { padding: 0; border: 0; color: var(--accent-ink); background: transparent; font: inherit; font-weight: 600; cursor: pointer; }
 .schedule-room-link:hover { text-decoration: underline; }
+
+.terminal-payments-page { display: grid; gap: 20px; min-width: 0; }
+.terminal-payments-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.terminal-payments-heading h1 { margin-top: 4px; }
+.terminal-payments-heading > a { display: inline-flex; align-items: center; gap: 6px; }
+.terminal-payment-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.terminal-payment-kpi { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.terminal-payment-kpi span { color: var(--muted); font-size: 13px; }
+.terminal-payment-kpi strong { font-size: 24px; font-variant-numeric: tabular-nums; }
+.terminal-payment-filters { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(160px, .7fr) repeat(2, minmax(140px, .45fr)) auto; align-items: end; gap: 10px; padding: 14px 0; border-block: 1px solid var(--line); }
+.terminal-payment-filters label { display: grid; gap: 5px; min-width: 0; color: var(--muted); font-size: 12px; }
+.terminal-payment-filters input, .terminal-payment-filters select { width: 100%; min-width: 0; }
+.terminal-payment-filters > button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.terminal-payment-table-wrap { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.terminal-payment-table { width: 100%; min-width: 940px; border-collapse: collapse; font-size: 13px; }
+.terminal-payment-table th, .terminal-payment-table td { padding: 10px 12px; border-bottom: 1px solid var(--line-soft); text-align: left; vertical-align: middle; }
+.terminal-payment-table th { position: sticky; top: 0; background: var(--ground); color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
+.terminal-payment-table tbody tr:last-child td { border-bottom: 0; }
+.terminal-payment-table .num { text-align: right; white-space: nowrap; }
+.terminal-payment-open { padding: 0; border: 0; color: var(--link); background: transparent; font: inherit; font-weight: 600; cursor: pointer; }
+.terminal-payment-open:hover { text-decoration: underline; }
+.terminal-payment-detail-button { min-height: 32px; padding: 5px 9px; }
+.terminal-payment-status { display: inline-flex; align-items: center; max-width: 190px; padding: 4px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.3; }
+.terminal-payment-status-success { background: #e6f4ea; color: #17663a; }
+.terminal-payment-status-progress { background: var(--info-soft); color: var(--info-ink); }
+.terminal-payment-status-unresolved { background: var(--warn-soft); color: var(--warn-ink); }
+.terminal-payment-status-failed { background: var(--danger-soft); color: var(--danger-ink); }
+.terminal-payment-status-cancelled, .terminal-payment-status-demo { background: var(--line-soft); color: var(--muted); }
+.terminal-payment-empty { padding: 32px 16px !important; color: var(--muted); text-align: center !important; }
+.terminal-payment-loading { min-height: 120px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); background: var(--surface); }
+.terminal-payment-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.terminal-payment-pagination > div { display: flex; gap: 8px; }
+.terminal-payment-api-error { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 16px; border: 1px solid var(--danger-ink); border-radius: 8px; background: var(--danger-soft); color: var(--danger-ink); }
+.terminal-payment-api-error h2, .terminal-payment-api-error p { margin: 0; }
+.terminal-payment-api-error p { margin-top: 6px; overflow-wrap: anywhere; }
+.terminal-payment-detail { display: grid; gap: 20px; }
+.terminal-payment-detail dl { display: grid; gap: 0; margin: 0; }
+.terminal-payment-detail dl > div { display: grid; grid-template-columns: minmax(130px, .7fr) minmax(0, 1fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+.terminal-payment-detail dt { color: var(--muted); }
+.terminal-payment-detail dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 860px) {
+  .terminal-payment-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .terminal-payment-filters label:first-child { grid-column: 1 / -1; }
+  .terminal-payment-filters > button { min-height: var(--control-h); }
+}
+@media (max-width: 640px) {
+  .terminal-payments-heading { align-items: flex-start; }
+  .terminal-payment-kpis { grid-template-columns: 1fr; }
+  .terminal-payment-filters { grid-template-columns: 1fr; }
+  .terminal-payment-filters label:first-child { grid-column: auto; }
+  .terminal-payment-api-error { grid-template-columns: auto minmax(0, 1fr); }
+  .terminal-payment-api-error > button { grid-column: 2; justify-self: start; }
+  .terminal-payment-pagination { align-items: stretch; flex-direction: column; }
+  .terminal-payment-pagination > div > button { flex: 1; }
+  .terminal-payment-detail dl > div { grid-template-columns: 1fr; gap: 4px; }
+}
 
 .schedule-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: 13px; }
 .schedule-legend > span { display: inline-flex; align-items: center; gap: 8px; }

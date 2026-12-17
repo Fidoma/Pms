@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SetupRouteImport } from './routes/setup'
+import { Route as TerminalzahlungenRouteImport } from './routes/terminalzahlungen'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1ReservationImportsRouteImport } from './routes/api/v1/reservation-imports'
 
@@ -30,6 +31,11 @@ const SetupRoute = SetupRouteImport.update({
   path: '/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TerminalzahlungenRoute = TerminalzahlungenRouteImport.update({
+  id: '/terminalzahlungen',
+  path: '/terminalzahlungen',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -45,6 +51,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
+  '/terminalzahlungen': typeof TerminalzahlungenRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/reservation-imports': typeof ApiV1ReservationImportsRoute
 }
@@ -52,6 +59,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
+  '/terminalzahlungen': typeof TerminalzahlungenRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/reservation-imports': typeof ApiV1ReservationImportsRoute
 }
@@ -60,20 +68,33 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
+  '/terminalzahlungen': typeof TerminalzahlungenRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/reservation-imports': typeof ApiV1ReservationImportsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/login' | '/setup' | '/api/auth/$' | '/api/v1/reservation-imports'
+    | '/'
+    | '/login'
+    | '/setup'
+    | '/terminalzahlungen'
+    | '/api/auth/$'
+    | '/api/v1/reservation-imports'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/setup' | '/api/auth/$' | '/api/v1/reservation-imports'
+  to:
+    | '/'
+    | '/login'
+    | '/setup'
+    | '/terminalzahlungen'
+    | '/api/auth/$'
+    | '/api/v1/reservation-imports'
   id:
     | '__root__'
     | '/'
     | '/login'
     | '/setup'
+    | '/terminalzahlungen'
     | '/api/auth/$'
     | '/api/v1/reservation-imports'
   fileRoutesById: FileRoutesById
@@ -82,6 +103,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LoginRoute: typeof LoginRoute
   SetupRoute: typeof SetupRoute
+  TerminalzahlungenRoute: typeof TerminalzahlungenRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1ReservationImportsRoute: typeof ApiV1ReservationImportsRoute
 }
@@ -109,6 +131,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SetupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/terminalzahlungen': {
+      id: '/terminalzahlungen'
+      path: '/terminalzahlungen'
+      fullPath: '/terminalzahlungen'
+      preLoaderRoute: typeof TerminalzahlungenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -130,6 +159,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
   SetupRoute: SetupRoute,
+  TerminalzahlungenRoute: TerminalzahlungenRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1ReservationImportsRoute: ApiV1ReservationImportsRoute,
 }

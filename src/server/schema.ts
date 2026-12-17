@@ -151,6 +151,7 @@ export const pmsTerminalPaymentAttempts = pgTable("pms_terminal_payment_attempts
   userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
   invoiceId: uuid("invoice_id").notNull(),
   invoiceNumber: text("invoice_number").notNull(),
+  customer: text("customer"),
   amount: integer("amount").notNull(),
   status: text("status", {
     enum: ["sending", "awaiting_card", "processing", "successful", "demo_successful", "cancelled", "failed", "unknown"],

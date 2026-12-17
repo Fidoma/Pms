@@ -21,6 +21,8 @@ import {
   roomStatisticsPeriods,
   roomInputSchema,
   refreshInvoiceTerminalPayment,
+  listTerminalPaymentHistory,
+  recheckTerminalPaymentStatus,
   setRoomArchived,
   setRoomCleaningStatus,
   savePmsSettings,
@@ -28,6 +30,8 @@ import {
   saveTourismReport,
   startInvoiceTerminalPayment,
   terminalPaymentState,
+  terminalPaymentDetail,
+  terminalPaymentHistoryQuerySchema,
   tourismReportCsv,
   tourismReportInputSchema,
   tourismCountries,
@@ -79,6 +83,21 @@ export const refreshPmsTerminalPayment = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ invoiceId: z.uuid() }))
   .handler(({ data }) => refreshInvoiceTerminalPayment(data.invoiceId));
+
+export const getPmsTerminalPayments = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(terminalPaymentHistoryQuerySchema)
+  .handler(({ data }) => listTerminalPaymentHistory(data));
+
+export const getPmsTerminalPaymentDetail = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(z.object({ id: z.uuid() }))
+  .handler(({ data }) => terminalPaymentDetail(data.id));
+
+export const recheckPmsTerminalPaymentStatus = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ id: z.uuid() }))
+  .handler(({ data }) => recheckTerminalPaymentStatus(data.id));
 
 export const getReservationFormOptions = createServerFn({ method: "GET" })
   .middleware([authMiddleware])

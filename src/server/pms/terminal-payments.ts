@@ -97,6 +97,7 @@ async function createAttempt(userId: string, invoice: Awaited<ReturnType<typeof 
         userId: env().AUTH_ENABLED ? userId : null,
         invoiceId: invoice.id,
         invoiceNumber: invoice.number!,
+        customer: invoice.customer,
         amount: invoice.open,
         status: "sending",
       })
@@ -159,6 +160,12 @@ export async function refreshInvoiceTerminalPayment(invoiceId: string) {
     .orderBy(desc(schema.pmsTerminalPaymentAttempts.startedAt))
     .limit(1);
   if (!attempt) throw new UserError("Für diese Rechnung gibt es keinen Zahlungsversuch.");
+  return refreshTerminalPaymentAttempt(attempt.id);
+}
+
+export async function refreshTerminalPaymentAttempt(id: string) {
+  const [attempt] = await db.select().from(schema.pmsTerminalPaymentAttempts).where(eq(schema.pmsTerminalPaymentAttempts.id, id)).limit(1);
+  if (!attempt) throw new UserError("Dieser Terminal-Zahlungsversuch ist nicht vorhanden.");
   if (FINAL.includes(attempt.status)) return attemptOut(attempt);
   return attemptOut(await applyResult(attempt, await getTerminalPaymentStatus(attempt.id)));
 }
