@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayPilotEvents, dayPilotResources } from "./ReservationSchedule.tsx";
+import { dayPilotEvents, dayPilotResources, selectedScheduleRange } from "./ReservationSchedule.tsx";
 
 describe("DayPilot-Mapping", () => {
   it("bildet Zimmer und archivierte Kennzeichnung ab und escaped fremde Texte", () => {
@@ -40,5 +40,21 @@ describe("DayPilot-Mapping", () => {
         cssClass: "reservation-event-confirmed",
       },
     ]);
+  });
+
+  it("zieht vom exklusiven Ende einer mehrtägigen Markierung einen Tag ab", () => {
+    expect(selectedScheduleRange("room-zimmer", "2027-01-20", "2027-01-26")).toEqual({
+      roomId: "zimmer",
+      arrivalDate: "2027-01-20",
+      departureDate: "2027-01-25",
+    });
+  });
+
+  it("behält eine einzelne markierte Nacht als gültigen Zeitraum", () => {
+    expect(selectedScheduleRange("room-zimmer", "2027-01-20", "2027-01-21")).toEqual({
+      roomId: "zimmer",
+      arrivalDate: "2027-01-20",
+      departureDate: "2027-01-21",
+    });
   });
 });

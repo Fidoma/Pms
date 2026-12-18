@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { addDays } from "../../lib/money.ts";
 import type { ReservationScheduleData, ScheduleEvent, ScheduleRoom } from "../../server/pms/index.ts";
 import { loadDayPilot, type DayPilotApi, type DayPilotSchedulerInstance } from "./daypilot-loader.ts";
 
@@ -6,6 +7,17 @@ export interface ScheduleSelection {
   roomId: string;
   arrivalDate: string;
   departureDate: string;
+}
+
+/** DayPilot liefert das Ende einer Markierung exklusiv; im Reservierungsformular wird der markierte letzte Tag angezeigt. */
+export function selectedScheduleRange(roomId: string, startDate: string, exclusiveEndDate: string): ScheduleSelection {
+  const inclusiveEndDate = addDays(exclusiveEndDate, -1);
+  return {
+    roomId: roomId.replace(/^room-/, ""),
+    arrivalDate: startDate,
+    // Eine einzelne markierte Zelle bleibt eine gültige Übernachtung statt eines Zeitraums von null Tagen.
+    departureDate: inclusiveEndDate > startDate ? inclusiveEndDate : exclusiveEndDate,
+  };
 }
 
 function escapeHtml(value: unknown): string {
@@ -114,11 +126,7 @@ function schedulerConfig(
       ];
     },
     onTimeRangeSelected: (args: { resource: string; start: { toString(format: string): string }; end: { toString(format: string): string } }) => {
-      onSelect({
-        roomId: String(args.resource).replace(/^room-/, ""),
-        arrivalDate: args.start.toString("yyyy-MM-dd"),
-        departureDate: args.end.toString("yyyy-MM-dd"),
-      });
+      onSelect(selectedScheduleRange(String(args.resource), args.start.toString("yyyy-MM-dd"), args.end.toString("yyyy-MM-dd")));
     },
   };
 }
