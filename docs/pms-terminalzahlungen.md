@@ -8,6 +8,10 @@ description: Lokale Historie und Statusprüfung der vom PMS gestarteten Terminal
 Die Seite **Terminalzahlungen** ist unter `/terminalzahlungen` erreichbar. Sie liest
 ausschließlich aus der PMS-Tabelle `pms_terminal_payment_attempts`. Haben bleibt ein
 externes Rechnungsmodul und stellt für diese Historie weder Daten noch Endpunkte bereit.
+Der Rechnungsstatus im PMS richtet sich ausschließlich nach Habens `listStatus`;
+Habens `paid` und `open` werden unverändert als bezahlter und offener Betrag angezeigt.
+`paymentMethod: bereits_bezahlt` und `paidVia` sind kein Ersatz für eine Zahlungszuordnung
+und ändern den angezeigten Rechnungsstatus nicht.
 
 Beim Start einer Zahlung speichert PMS vor dem Gateway-Aufruf Zahlungs-ID,
 Rechnungs-ID, Buchungsreferenz, Kunde und Bruttobetrag des Rechnungsentwurfs. Antworten

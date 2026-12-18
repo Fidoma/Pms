@@ -56,7 +56,6 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
   const router = useRouter();
   const [currentInvoice, setCurrentInvoice] = useState(invoice);
   const draft = currentInvoice.status === "draft";
-  const recordedPaid = !draft && currentInvoice.paymentMethod === "bereits_bezahlt";
   const amountDue = currentInvoice.gross;
   const payable = draft && currentInvoice.kind === "rechnung" && currentInvoice.currency === "EUR" && amountDue > 0;
   const loadState = useServerFn(getPmsTerminalPaymentState);
@@ -145,8 +144,8 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
           <h3>{currentInvoice.number ?? "Noch nicht festgeschrieben"}</h3>
           <p>{currentInvoice.customer}</p>
         </div>
-        <span className={`invoice-status invoice-status-${recordedPaid ? "bezahlt" : currentInvoice.listStatus}`}>
-          {recordedPaid ? "Bezahlt" : invoiceStatusLabel(currentInvoice.listStatus)}
+        <span className={`invoice-status invoice-status-${currentInvoice.listStatus}`}>
+          {invoiceStatusLabel(currentInvoice.listStatus)}
         </span>
       </header>
 
@@ -185,8 +184,8 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
         <div><dt>Netto</dt><dd>{formatEuro(currentInvoice.net)}</dd></div>
         <div><dt>Umsatzsteuer</dt><dd>{formatEuro(currentInvoice.tax)}</dd></div>
         <div className="invoice-total"><dt>Gesamt</dt><dd>{formatEuro(currentInvoice.gross)}</dd></div>
-        {!draft && <div><dt>Bezahlt</dt><dd>{formatEuro(recordedPaid ? currentInvoice.gross : currentInvoice.paid)}</dd></div>}
-        {!draft && <div><dt>Offen</dt><dd>{formatEuro(recordedPaid ? 0 : currentInvoice.open)}</dd></div>}
+        {!draft && <div><dt>Bezahlt</dt><dd>{formatEuro(currentInvoice.paid)}</dd></div>}
+        {!draft && <div><dt>Offen</dt><dd>{formatEuro(currentInvoice.open)}</dd></div>}
       </dl>
 
       {currentInvoice.note && <p className="invoice-copy invoice-note">{currentInvoice.note}</p>}
@@ -195,9 +194,6 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
           ? "Dieser Entwurf kann im PMS per Kartenterminal oder bar bezahlt werden. Nach erfolgreicher Zahlung wird der Zahlungsweg in Haben vermerkt und die Rechnung automatisch festgeschrieben."
           : "Die Rechnung ist festgeschrieben. Das Original-PDF wird sicher über das PMS bereitgestellt."}
       </div>
-      {recordedPaid && currentInvoice.paidVia && currentInvoice.paidOn && (
-        <div className="banner banner-ok">Bezahlt am {formatDate(currentInvoice.paidOn, dateFormat)} über {currentInvoice.paidVia}.</div>
-      )}
       {payable && payment && !payment.configured && <div className="banner banner-info">Kartenzahlung ist nicht konfiguriert; Barzahlung ist weiterhin möglich.</div>}
       {payable && payment?.blockedByOtherInvoice && <div className="banner banner-info">Das Kartenterminal ist belegt; Barzahlung ist weiterhin möglich.</div>}
       {payable && payment?.configured && !payment.health.available && !attempt && (
