@@ -50,6 +50,9 @@ export interface HabenInvoice extends HabenInvoiceSummary {
   intro: string;
   note: string;
   priceMode: "netto" | "brutto";
+  paymentMethod: "ueberweisung" | "lastschrift" | "bereits_bezahlt";
+  paidVia: string | null;
+  paidOn: string | null;
   currency: string;
   tax: number;
   lockedAt: string | null;
@@ -146,7 +149,7 @@ export async function finalizeHabenInvoice(id: string) {
   }));
 }
 
-export async function markHabenInvoicePaidByTerminal(id: string, paidOn: string, paidVia = "Kartenterminal (ZVT)") {
+export async function markHabenInvoicePaid(id: string, paidOn: string, paidVia: string) {
   return withPublicUrl(await request<HabenInvoice>(`/rechnungen/${encodeURIComponent(id)}`, {
     method: "PATCH",
     body: JSON.stringify({

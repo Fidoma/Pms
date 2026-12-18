@@ -14,6 +14,7 @@ import {
   startPmsTerminalPayment,
 } from "../../server/functions/pms.ts";
 import { InvoiceCustomerAddressDialog } from "./InvoiceCustomerAddressDialog.tsx";
+import { InvoicePaymentDialog } from "./InvoicePaymentDialog.tsx";
 
 type Invoice = Awaited<ReturnType<typeof getPmsInvoiceDetails>>;
 
@@ -44,7 +45,7 @@ const statusLabel: Record<Attempt["status"], string> = {
   awaiting_card: "Bitte Karte am Terminal vorhalten.",
   processing: "Kartenzahlung wird verarbeitet …",
   successful: "Kartenzahlung erfolgreich.",
-  demo_successful: "Simulatorzahlung erfolgreich – nicht gebucht.",
+  demo_successful: "Simulatorzahlung erfolgreich.",
   cancelled: "Kartenzahlung abgebrochen.",
   failed: "Kartenzahlung fehlgeschlagen.",
   unknown: "Zahlungsstatus ungeklärt – keine zweite Zahlung starten.",
@@ -55,6 +56,7 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
   const router = useRouter();
   const [currentInvoice, setCurrentInvoice] = useState(invoice);
   const draft = currentInvoice.status === "draft";
+  const recordedPaid = !draft && currentInvoice.paymentMethod === "bereits_bezahlt";
   const amountDue = currentInvoice.gross;
   const payable = draft && currentInvoice.kind === "rechnung" && currentInvoice.currency === "EUR" && amountDue > 0;
   const loadState = useServerFn(getPmsTerminalPaymentState);
@@ -65,6 +67,7 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
   const action = useAction();
   const [payment, setPayment] = useState<PaymentState | null>(null);
   const [readiness, setReadiness] = useState<PaymentReadiness | null>(null);
+  const [choosingPayment, setChoosingPayment] = useState(false);
   const [confirmingPayment, setConfirmingPayment] = useState(false);
   const [editingAddress, setEditingAddress] = useState(false);
 
@@ -85,7 +88,7 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
   async function addressSaved() {
     await action.run(async () => {
       setReadiness(await loadReadiness({ data: { invoiceId: currentInvoice.id } }));
-    }, "Die Kundenanschrift wurde gespeichert. Die Terminalzahlung ist jetzt freigegeben.");
+    }, "Die Kundenanschrift wurde gespeichert. Die Zahlung ist jetzt freigegeben.");
   }
 
   async function refresh() {
@@ -116,10 +119,24 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
     });
   }
 
+  async function cashPaid(paid: Invoice) {
+    setCurrentInvoice(paid);
+    action.setNotice({ tone: "ok", text: "Die Barzahlung wurde gespeichert und die Rechnung festgeschrieben." });
+    await router.invalidate();
+  }
+
   const attempt = payment?.attempt ?? null;
   const unresolved = attempt?.status === "unknown";
   const retryable = attempt && ["cancelled", "failed"].includes(attempt.status);
   const terminalReady = payment?.configured && payment.health.available && !payment.blockedByOtherInvoice && readiness?.ready;
+  const paymentReady = Boolean(readiness?.ready);
+  const terminalHint = !payment?.configured
+    ? "Kartenterminal nicht konfiguriert"
+    : payment.blockedByOtherInvoice
+      ? "Am Terminal läuft bereits eine andere Zahlung"
+      : !payment.health.available
+        ? (payment.health.message ?? `Kartenterminal nicht bereit (${payment.health.status})`)
+        : null;
   return (
     <div className="invoice-view">
       <header className="invoice-view-head">
@@ -128,7 +145,9 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
           <h3>{currentInvoice.number ?? "Noch nicht festgeschrieben"}</h3>
           <p>{currentInvoice.customer}</p>
         </div>
-        <span className={`invoice-status invoice-status-${currentInvoice.listStatus}`}>{invoiceStatusLabel(currentInvoice.listStatus)}</span>
+        <span className={`invoice-status invoice-status-${recordedPaid ? "bezahlt" : currentInvoice.listStatus}`}>
+          {recordedPaid ? "Bezahlt" : invoiceStatusLabel(currentInvoice.listStatus)}
+        </span>
       </header>
 
       {currentInvoice.intro && <p className="invoice-copy">{currentInvoice.intro}</p>}
@@ -166,26 +185,29 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
         <div><dt>Netto</dt><dd>{formatEuro(currentInvoice.net)}</dd></div>
         <div><dt>Umsatzsteuer</dt><dd>{formatEuro(currentInvoice.tax)}</dd></div>
         <div className="invoice-total"><dt>Gesamt</dt><dd>{formatEuro(currentInvoice.gross)}</dd></div>
-        {!draft && <div><dt>Bezahlt</dt><dd>{formatEuro(currentInvoice.paid)}</dd></div>}
-        {!draft && <div><dt>Offen</dt><dd>{formatEuro(currentInvoice.open)}</dd></div>}
+        {!draft && <div><dt>Bezahlt</dt><dd>{formatEuro(recordedPaid ? currentInvoice.gross : currentInvoice.paid)}</dd></div>}
+        {!draft && <div><dt>Offen</dt><dd>{formatEuro(recordedPaid ? 0 : currentInvoice.open)}</dd></div>}
       </dl>
 
       {currentInvoice.note && <p className="invoice-copy invoice-note">{currentInvoice.note}</p>}
       <div className="banner">
         {draft
-          ? "Dieser Entwurf kann im PMS ausschließlich per Kartenterminal bezahlt werden. Nach einer real erfolgreichen Zahlung wird er in Haben als Terminalzahlung markiert und automatisch festgeschrieben."
+          ? "Dieser Entwurf kann im PMS per Kartenterminal oder bar bezahlt werden. Nach erfolgreicher Zahlung wird der Zahlungsweg in Haben vermerkt und die Rechnung automatisch festgeschrieben."
           : "Die Rechnung ist festgeschrieben. Das Original-PDF wird sicher über das PMS bereitgestellt."}
       </div>
-      {payable && payment && !payment.configured && <div className="banner banner-warn">Das Kartenterminal ist noch nicht konfiguriert.</div>}
-      {payable && payment?.blockedByOtherInvoice && <div className="banner banner-warn">Am Kartenterminal läuft bereits die Zahlung einer anderen Rechnung.</div>}
+      {recordedPaid && currentInvoice.paidVia && currentInvoice.paidOn && (
+        <div className="banner banner-ok">Bezahlt am {formatDate(currentInvoice.paidOn, dateFormat)} über {currentInvoice.paidVia}.</div>
+      )}
+      {payable && payment && !payment.configured && <div className="banner banner-info">Kartenzahlung ist nicht konfiguriert; Barzahlung ist weiterhin möglich.</div>}
+      {payable && payment?.blockedByOtherInvoice && <div className="banner banner-info">Das Kartenterminal ist belegt; Barzahlung ist weiterhin möglich.</div>}
       {payable && payment?.configured && !payment.health.available && !attempt && (
-        <div className="banner banner-warn">{payment.health.message ?? `Kartenterminal nicht bereit (${payment.health.status}).`}</div>
+        <div className="banner banner-info">{payment.health.message ?? `Kartenterminal nicht bereit (${payment.health.status}).`} Barzahlung ist weiterhin möglich.</div>
       )}
       {payable && readiness && !readiness.ready && (
         <div className="banner banner-warn banner-aktion" role="alert">
           <div>
             <strong>Kundenanschrift unvollständig.</strong>
-            <div className="small">Vor der Terminalzahlung ergänzen: {readiness.missing.join(", ")}.</div>
+            <div className="small">Vor der Zahlung ergänzen: {readiness.missing.join(", ")}.</div>
           </div>
           {readiness.contact && (
             <button type="button" className="btn btn-sm" onClick={() => setEditingAddress(true)}>Kundenanschrift ergänzen</button>
@@ -216,8 +238,8 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
           </>
         )}
         {payable && (!attempt || retryable) && (
-          <button type="button" className="btn btn-primary" disabled={action.busy || !terminalReady} onClick={() => setConfirmingPayment(true)}>
-            {action.busy || payment === null ? "Terminal wird geprüft …" : `Bezahlen – ${formatEuro(amountDue)}`}
+          <button type="button" className="btn btn-primary" disabled={action.busy || !paymentReady} onClick={() => setChoosingPayment(true)}>
+            {action.busy || readiness === null ? "Zahlung wird geprüft …" : `Bezahlen – ${formatEuro(amountDue)}`}
           </button>
         )}
         {payable && attempt && (unresolved || activeStatuses.includes(attempt.status)) && (
@@ -226,6 +248,20 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
           </button>
         )}
       </div>
+      <InvoicePaymentDialog
+        open={choosingPayment}
+        invoiceId={currentInvoice.id}
+        customer={currentInvoice.customer}
+        amount={amountDue}
+        terminalReady={Boolean(terminalReady)}
+        terminalHint={terminalHint}
+        onTerminal={() => {
+          setChoosingPayment(false);
+          setConfirmingPayment(true);
+        }}
+        onCashPaid={cashPaid}
+        onClose={() => setChoosingPayment(false)}
+      />
       <ConfirmDialog
         open={confirmingPayment}
         title={`${draft ? "Rechnungsentwurf" : `Rechnung ${currentInvoice.number}`} am Terminal bezahlen?`}
@@ -238,7 +274,7 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
         onConfirm={() => void start()}
       >
         <p>Am Kartenterminal wird genau dieser Betrag angefordert. Während des Vorgangs darf keine zweite Zahlung gestartet werden.</p>
-        {draft && <p>Nur nach einer real erfolgreichen Kartenzahlung markiert das PMS den Entwurf in Haben als bezahlt und schreibt ihn ohne E-Mail-Versand fest. Bar- und Überweisungszahlungen werden ausschließlich in Haben verwaltet.</p>}
+        {draft && <p>Nur nach einer erfolgreichen Kartenzahlung markiert das PMS den Entwurf in Haben als bezahlt und schreibt ihn ohne E-Mail-Versand fest.</p>}
       </ConfirmDialog>
       {readiness?.contact && (
         <InvoiceCustomerAddressDialog

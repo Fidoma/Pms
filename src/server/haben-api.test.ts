@@ -124,8 +124,8 @@ describe("Haben-Anbindung", () => {
   });
 
   it("markiert eine Terminalzahlung vor dem Festschreiben als bereits bezahlt", async () => {
-    const { markHabenInvoicePaidByTerminal } = await import("./haben-api.ts");
-    await markHabenInvoicePaidByTerminal("00000000-0000-4000-8000-000000000001", "2026-12-18");
+    const { markHabenInvoicePaid } = await import("./haben-api.ts");
+    await markHabenInvoicePaid("00000000-0000-4000-8000-000000000001", "2026-12-18", "Kartenterminal (ZVT)");
     expect(received).toMatchObject({
       method: "PATCH",
       path: "/api/v1/rechnungen/00000000-0000-4000-8000-000000000001",
@@ -134,8 +134,8 @@ describe("Haben-Anbindung", () => {
   });
 
   it("kennzeichnet eine erfolgreiche Simulatorzahlung sichtbar in Haben", async () => {
-    const { markHabenInvoicePaidByTerminal } = await import("./haben-api.ts");
-    await markHabenInvoicePaidByTerminal(
+    const { markHabenInvoicePaid } = await import("./haben-api.ts");
+    await markHabenInvoicePaid(
       "00000000-0000-4000-8000-000000000001",
       "2026-12-18",
       "Kartenterminal (ZVT-Simulator)",
@@ -145,6 +145,12 @@ describe("Haben-Anbindung", () => {
       paidVia: "Kartenterminal (ZVT-Simulator)",
       paidOn: "2026-12-18",
     });
+  });
+
+  it("kennzeichnet eine Barzahlung mit dem von Haben erwarteten Zahlungsweg", async () => {
+    const { markHabenInvoicePaid } = await import("./haben-api.ts");
+    await markHabenInvoicePaid("00000000-0000-4000-8000-000000000001", "2026-12-18", "bar");
+    expect(received?.body).toMatchObject({ paymentMethod: "bereits_bezahlt", paidVia: "bar", paidOn: "2026-12-18" });
   });
 
   it("lädt das Original-PDF mit dem Haben-Token serverseitig", async () => {

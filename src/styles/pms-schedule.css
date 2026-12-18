@@ -17,6 +17,13 @@
 .terminal-payments-dialog-content { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; gap: 16px; padding: 16px 20px 0; overflow: auto; }
 .terminal-payments-dialog-content > .terminal-payments-page { flex: 1 0 auto; }
 .terminal-payments-dialog-content > .form-footer { position: sticky; bottom: 0; margin: auto -20px 0; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--surface); }
+.payment-method-form { min-height: 300px; }
+.payment-method-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.payment-method-card { display: flex; min-height: 180px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; }
+.payment-method-card:hover:not(:disabled), .payment-method-card:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
+.payment-method-card:disabled { cursor: not-allowed; opacity: .55; }
+.payment-method-card strong { font-size: 19px; }
+.payment-method-card span { color: var(--muted); line-height: 1.4; }
 .terminal-payments-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .terminal-payments-heading h1 { margin-top: 4px; }
 .terminal-payments-heading > a { display: inline-flex; align-items: center; gap: 6px; }
@@ -61,6 +68,8 @@
   .terminal-payment-filters > button { min-height: var(--control-h); }
 }
 @media (max-width: 640px) {
+  .payment-method-grid { grid-template-columns: 1fr; }
+  .payment-method-card { min-height: 140px; }
   .terminal-payments-heading { align-items: flex-start; }
   .terminal-payment-kpis { grid-template-columns: 1fr; }
   .terminal-payment-filters { grid-template-columns: 1fr; }

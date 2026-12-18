@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import { finalizeHabenInvoice, getHabenContact, getHabenInvoice, markHabenInvoicePaidByTerminal } from "../haben-api.ts";
+import { finalizeHabenInvoice, getHabenContact, getHabenInvoice, markHabenInvoicePaid } from "../haben-api.ts";
 import { db, schema } from "../db.ts";
 import { env } from "../env.ts";
 import { UserError } from "../errors.ts";
@@ -166,7 +166,7 @@ async function settleSuccessfulDraft(attempt: Attempt): Promise<Attempt> {
   try {
     const invoice = await getHabenInvoice(attempt.invoiceId);
     if (invoice.status === "draft") {
-      await markHabenInvoicePaidByTerminal(invoice.id, berlinDay(), paidViaText(attempt));
+      await markHabenInvoicePaid(invoice.id, berlinDay(), paidViaText(attempt));
       const finalized = await finalizeHabenInvoice(invoice.id);
       const [updated] = await db
         .update(schema.pmsTerminalPaymentAttempts)
@@ -247,6 +247,22 @@ export async function startInvoiceTerminalPayment(userId: string, invoiceId: str
   const attempt = await createAttempt(userId, invoice);
   const result = await startTerminalPayment({ id: attempt.id, amount: attempt.amount, reference: attempt.invoiceNumber });
   return attemptOut(await applyAndSettle(attempt, result));
+}
+
+export async function payInvoiceCash(invoiceId: string, amount: number) {
+  const invoice = await getHabenInvoice(invoiceId);
+  if (invoice.status === "final" && invoice.paymentMethod === "bereits_bezahlt" && invoice.paidVia?.toLocaleLowerCase("de-DE") === "bar") {
+    return invoice;
+  }
+  if (invoice.status !== "draft" || invoice.kind !== "rechnung" || invoice.currency !== "EUR" || invoice.gross <= 0) {
+    throw new UserError("Im PMS können ausschließlich Rechnungsentwürfe bar bezahlt werden.");
+  }
+  if (amount !== invoice.gross) {
+    throw new UserError("Der eingegebene Barbetrag muss dem vollständigen Rechnungsbetrag entsprechen.");
+  }
+  await assertTerminalPaymentReady(invoice.id);
+  await markHabenInvoicePaid(invoice.id, berlinDay(), "bar");
+  return finalizeHabenInvoice(invoice.id);
 }
 
 export async function refreshInvoiceTerminalPayment(invoiceId: string) {

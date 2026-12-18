@@ -15,6 +15,7 @@ import {
   listReservations,
   listPmsInvoices,
   listRooms,
+  payInvoiceCash,
   reservationSchedule,
   reservationFormOptions,
   reservationInputSchema,
@@ -101,6 +102,11 @@ export const startPmsTerminalPayment = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ invoiceId: z.uuid() }))
   .handler(({ data, context }) => startInvoiceTerminalPayment(context.user.id, data.invoiceId));
+
+export const payPmsInvoiceCash = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ invoiceId: z.uuid(), amount: z.number().int().positive() }))
+  .handler(({ data }) => payInvoiceCash(data.invoiceId, data.amount));
 
 export const refreshPmsTerminalPayment = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

@@ -33,13 +33,13 @@ verwendet. Die interne PMS-Zahlungs-ID wird nicht als Terminalreferenz ausgegebe
 
 Vor dem Zahlungsstart liest PMS die zum Rechnungsentwurf gehörende Kundenanschrift über
 die Haben-API. Straße, PLZ, Ort und zweistelliger Ländercode müssen vorhanden sein. Bei
-fehlenden Angaben bleibt die Terminalzahlung gesperrt und die Rechnungsansicht bietet den
+fehlenden Angaben bleibt die Zahlung gesperrt und die Rechnungsansicht bietet den
 PMS-Dialog **Kundenanschrift ergänzen** an. Das Speichern aktualisiert den zugehörigen
 Rechnungskunden im Hintergrund über die API; Haben muss dafür nicht geöffnet werden.
 
-Dieselbe Prüfung läuft serverseitig unmittelbar vor dem Gateway-Aufruf erneut. Ein
+Dieselbe Prüfung läuft serverseitig unmittelbar vor Terminal- oder Barzahlung erneut. Ein
 manipulierter oder veralteter Browser kann die Sperre deshalb nicht umgehen und es wird
-noch kein Zahlungsversuch angelegt, solange die Anschrift unvollständig ist.
+keine Zahlung abgeschlossen, solange die Anschrift unvollständig ist.
 
 ## Status erneut prüfen
 
@@ -53,8 +53,12 @@ Kartenzahlung.
 
 ## Abgrenzung zu Haben
 
-PMS verwaltet ausschließlich Kartenterminalzahlungen. Barzahlung und Überweisung werden
-nicht im PMS angeboten oder gespeichert, sondern ausschließlich in Haben verwaltet.
+PMS verwaltet Kartenterminal- und Barzahlungen über einen gemeinsamen Zahlungsdialog:
+Kartenzahlungen laufen weiterhin über ZVT;
+bei Barzahlung verlangt PMS den vollständigen Rechnungsbetrag, setzt den Zahlungsweg in
+Haben auf `bar` und schreibt den Entwurf ohne E-Mail-Versand fest. Teilzahlungen werden
+nicht angeboten, weil Habens Modell `bereits_bezahlt` nur die vollständig bezahlte
+Rechnung abbildet. Überweisungen werden weiterhin ausschließlich in Haben verwaltet.
 Auch bereits festgeschriebene Rechnungen werden nicht nachträglich im PMS bezahlt, weil
 Haben dafür keinen Zahlungsendpunkt bereitstellt.
 Rechnungsdaten und das Original-PDF bleiben Eigentum des unveränderten Haben-Moduls; PMS
