@@ -2,7 +2,6 @@
 .schedule-toolbar { position: relative; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .schedule-toolbar-actions { display: flex; align-items: center; gap: 8px; }
 .schedule-toolbar-actions .btn, .schedule-settings { display: inline-flex; width: 34px; min-width: 34px; min-height: 34px; align-items: center; justify-content: center; padding: 8px; }
-.schedule-toolbar-actions .schedule-toolbar-terminal-link { width: auto; gap: 7px; padding: 6px 10px; white-space: nowrap; }
 .schedule-search { position: relative; width: min(360px, 100%); min-width: 240px; margin-left: auto; }
 .schedule-search > svg { position: absolute; z-index: 1; top: 50%; left: 11px; color: var(--muted); pointer-events: none; transform: translateY(-50%); }
 .schedule-search input { width: 100%; min-height: 34px; padding-left: 36px; }
@@ -15,6 +14,9 @@
 .schedule-room-link:hover { text-decoration: underline; }
 
 .terminal-payments-page { display: grid; gap: 20px; min-width: 0; }
+.terminal-payments-dialog-content { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; gap: 16px; padding: 16px 20px 0; overflow: auto; }
+.terminal-payments-dialog-content > .terminal-payments-page { flex: 1 0 auto; }
+.terminal-payments-dialog-content > .form-footer { position: sticky; bottom: 0; margin: auto -20px 0; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--surface); }
 .terminal-payments-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .terminal-payments-heading h1 { margin-top: 4px; }
 .terminal-payments-heading > a { display: inline-flex; align-items: center; gap: 6px; }
@@ -180,6 +182,7 @@
 .form-dialog > .reservation-form.contact-form > h2 { display: none; }
 .form-dialog:has(> .tourism-dialog-content) { width: min(1180px, calc(100vw - 24px)); max-width: none; height: calc(100dvh - 16px); max-height: none; margin: 8px auto; box-sizing: border-box; }
 .form-dialog:has(> .hotel-dialog-content) { width: min(1000px, calc(100vw - 24px)); max-width: none; height: calc(100dvh - 16px); max-height: none; margin: 8px auto; box-sizing: border-box; }
+.form-dialog:has(> .terminal-payments-dialog-content) { width: min(1420px, calc(100vw - 24px)); max-width: none; height: calc(100dvh - 16px); max-height: none; margin: 8px auto; box-sizing: border-box; }
 .hotel-dialog-content,
 .tourism-dialog-content { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; gap: 16px; padding: 16px 20px 0; overflow-x: hidden; overflow-y: auto; }
 .hotel-dialog-content > .form-footer,
@@ -305,6 +308,7 @@
   .form-dialog:has(> .reservation-form) { width: 100vw; height: 100dvh; margin: 0; border-width: 0; border-radius: 0; }
   .form-dialog:has(> .tourism-dialog-content) { width: 100vw; height: 100dvh; margin: 0; border-width: 0; border-radius: 0; }
   .form-dialog:has(> .hotel-dialog-content) { width: 100vw; height: 100dvh; margin: 0; border-width: 0; border-radius: 0; }
+  .form-dialog:has(> .terminal-payments-dialog-content) { width: 100vw; height: 100dvh; margin: 0; border-width: 0; border-radius: 0; }
   .form-dialog > .reservation-form .reservation-position-row { grid-template-columns: 1fr; }
   .room-rate-heading { align-items: stretch; flex-direction: column; }
   .room-rate-row { grid-template-columns: 1fr 1fr 36px; }

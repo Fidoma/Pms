@@ -5,6 +5,8 @@ export interface HabenContact {
   id: string;
   kundennummer: string | null;
   name: string;
+  strasse: string;
+  plz: string;
   ort: string;
   land: string;
   email: string;
@@ -123,6 +125,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const listHabenContacts = async () => (await request<Page<HabenContact>>("/kontakte?limit=500")).data;
+export const getHabenContact = async (id: string) => request<HabenContact>(`/kontakte/${encodeURIComponent(id)}`);
 export const listHabenArticles = async () => (await request<Page<HabenArticle>>("/artikel?limit=500")).data;
 const publicInvoiceUrl = (id: string) => `${env().HABEN_WEB_URL.replace(/\/$/, "")}/rechnungen/${encodeURIComponent(id)}`;
 const withPublicUrl = <T extends HabenInvoiceSummary>(invoice: T): T => ({ ...invoice, url: publicInvoiceUrl(invoice.id) });
@@ -143,8 +146,23 @@ export async function finalizeHabenInvoice(id: string) {
   }));
 }
 
+export async function markHabenInvoicePaidByTerminal(id: string, paidOn: string) {
+  return withPublicUrl(await request<HabenInvoice>(`/rechnungen/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify({
+      paymentMethod: "bereits_bezahlt",
+      paidVia: "Kartenterminal (ZVT)",
+      paidOn,
+    }),
+  }));
+}
+
 export function createHabenContact(input: { name: string; email?: string; strasse?: string; plz?: string; ort?: string; land?: string; telefon?: string; ustId?: string }) {
   return request<HabenContact>("/kontakte", { method: "POST", body: JSON.stringify(input) });
+}
+
+export function updateHabenContactAddress(id: string, input: { name: string; email: string; strasse: string; plz: string; ort: string; land: string }) {
+  return request<HabenContact>(`/kontakte/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(input) });
 }
 
 export async function createHabenInvoice(input: HabenInvoiceDraftInput) {
@@ -154,7 +172,6 @@ export async function createHabenInvoice(input: HabenInvoiceDraftInput) {
       contactId: input.contactId,
       externalSource: "pms",
       externalId: input.reservationId,
-      sellerOrderReference: `PMS-${input.reservationId.slice(0, 8).toUpperCase()}`,
       serviceFrom: input.serviceFrom,
       serviceTo: input.serviceTo,
       priceMode: "brutto",

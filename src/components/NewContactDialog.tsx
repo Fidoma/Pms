@@ -7,29 +7,40 @@ import { Field } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
 import { FormDialog } from "./pms/FormDialog.tsx";
 
-export function NewContactDialog({
-  name,
-  onSaved,
+export type CustomerDialogValue = {
+  name: string;
+  email: string;
+  strasse: string;
+  plz: string;
+  ort: string;
+  land: string;
+};
+
+/** Gemeinsamer Kundendialog für Neuanlage und Bearbeitung aus der Rechnungsansicht. */
+export function CustomerDialog({
+  open,
+  title,
+  initial,
+  onSave,
   onClose,
 }: {
-  rolle: "kunde" | "lieferant";
-  name: string | null;
-  onSaved: (saved: Awaited<ReturnType<typeof saveHabenContact>>) => void;
-  onPickExisting: (id: string) => void;
+  open: boolean;
+  title: string;
+  initial: CustomerDialogValue;
+  onSave: (value: CustomerDialogValue) => Promise<void>;
   onClose: () => void;
 }) {
-  const save = useServerFn(saveHabenContact);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [addressText, setAddressText] = useState("");
-  const [draft, setDraft] = useState(() => ({ name: name ?? "", email: "", strasse: "", plz: "", ort: "", land: "DE" }));
+  const [draft, setDraft] = useState(initial);
 
   useEffect(() => {
-    if (name === null) return;
+    if (!open) return;
     setError(null);
     setAddressText("");
-    setDraft({ name, email: "", strasse: "", plz: "", ort: "", land: "DE" });
-  }, [name]);
+    setDraft(initial);
+  }, [open, initial.name, initial.email, initial.strasse, initial.plz, initial.ort, initial.land]);
 
   function applyAddressText(nextText: string) {
     const parsed = parseContactAddress(nextText);
@@ -57,15 +68,7 @@ export function NewContactDialog({
     setBusy(true);
     setError(null);
     try {
-      const saved = await save({ data: {
-        name: draft.name,
-        email: draft.email,
-        strasse: draft.strasse,
-        plz: draft.plz,
-        ort: draft.ort,
-        land: draft.land || "DE",
-      } });
-      onSaved(saved);
+      await onSave({ ...draft, land: draft.land || "DE" });
       onClose();
     } catch (cause) {
       setError(errorMessage(cause));
@@ -75,7 +78,7 @@ export function NewContactDialog({
   }
 
   return (
-    <FormDialog open={name !== null} title="Neuen Kunden in Haben anlegen" onClose={onClose}>
+    <FormDialog open={open} title={title} onClose={onClose}>
       <form className="card contact-form" onSubmit={submit}>
         <Field label="Anschrift einfügen" hint="1. Zeile: Firmenname · 2. Zeile: Straße · 3. Zeile: PLZ und Ort">
           {(control) => (
@@ -106,14 +109,37 @@ export function NewContactDialog({
         <div className="form-row">
           <Field label="PLZ">{(control) => <input {...control} name="plz" value={draft.plz} onChange={(event) => setDraft((current) => ({ ...current, plz: event.target.value }))} />}</Field>
           <Field label="Ort">{(control) => <input {...control} name="ort" value={draft.ort} onChange={(event) => setDraft((current) => ({ ...current, ort: event.target.value }))} />}</Field>
-          <Field label="Land">{(control) => <input {...control} name="land" value={draft.land} maxLength={2} onChange={(event) => setDraft((current) => ({ ...current, land: event.target.value }))} />}</Field>
+          <Field label="Land">{(control) => <input {...control} name="land" value={draft.land} maxLength={2} onChange={(event) => setDraft((current) => ({ ...current, land: event.target.value.toUpperCase() }))} />}</Field>
         </div>
         {error && <p className="field-error" role="alert">{error}</p>}
         <div className="actions">
-          <button type="button" className="btn" onClick={onClose}>Abbrechen</button>
-          <button type="submit" className="btn btn-primary" disabled={busy}>In Haben anlegen</button>
+          <button type="button" className="btn" disabled={busy} onClick={onClose}>Abbrechen</button>
+          <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "Wird gespeichert …" : "Speichern"}</button>
         </div>
       </form>
     </FormDialog>
+  );
+}
+
+export function NewContactDialog({
+  name,
+  onSaved,
+  onClose,
+}: {
+  rolle: "kunde" | "lieferant";
+  name: string | null;
+  onSaved: (saved: Awaited<ReturnType<typeof saveHabenContact>>) => void;
+  onPickExisting: (id: string) => void;
+  onClose: () => void;
+}) {
+  const save = useServerFn(saveHabenContact);
+  return (
+    <CustomerDialog
+      open={name !== null}
+      title="Neuen Kunden anlegen"
+      initial={{ name: name ?? "", email: "", strasse: "", plz: "", ort: "", land: "DE" }}
+      onSave={async (value) => onSaved(await save({ data: value }))}
+      onClose={onClose}
+    />
   );
 }

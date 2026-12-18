@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { Icon } from "../Icon.tsx";
 import type { getReservations } from "../../server/functions/pms.ts";
@@ -19,6 +18,7 @@ export function ScheduleToolbar({
   onSettings,
   onHotelStatistics,
   onTourismStatistics,
+  onTerminalPayments,
   habenUrl,
   onLogout,
 }: {
@@ -31,6 +31,7 @@ export function ScheduleToolbar({
   onSettings: () => void;
   onHotelStatistics: () => void;
   onTourismStatistics: () => void;
+  onTerminalPayments: () => void;
   habenUrl: string;
   onLogout?: () => void | Promise<void>;
 }) {
@@ -47,10 +48,6 @@ export function ScheduleToolbar({
   return (
     <div className="schedule-toolbar" aria-label="PMS-Aktionen">
       <div className="schedule-toolbar-actions">
-        <Link to="/terminalzahlungen" className="btn schedule-toolbar-terminal-link" title="Terminalzahlungen">
-          <Icon name="receipt" size={17} />
-          <span>Terminalzahlungen</span>
-        </Link>
         <button type="button" className="btn btn-primary" aria-label="+ Reservierung" title="Reservierung anlegen" onClick={onCreateReservation}>
           <Icon name="calendar" size={17} />
         </button>
@@ -62,6 +59,9 @@ export function ScheduleToolbar({
         </button>
         <button type="button" className="btn" aria-label="Tourismusstatistik" title="Tourismusstatistik" onClick={onTourismStatistics}>
           <Icon name="reports" size={17} />
+        </button>
+        <button type="button" className="btn" aria-label="Terminalzahlungen" title="Terminalzahlungen" onClick={onTerminalPayments}>
+          <Icon name="receipt" size={17} />
         </button>
         <a className="btn" href={habenUrl} target="_blank" rel="noreferrer" aria-label="Haben öffnen" title="Haben öffnen">
           <Icon name="external" size={17} />

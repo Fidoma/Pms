@@ -1,5 +1,5 @@
 /** Öffentliche Modulgrenze des Property-Management-Systems. */
-export { finalizePmsInvoice, getPmsInvoice, listPmsInvoices } from "./billing.ts";
+export { getPmsInvoice, listPmsInvoices } from "./billing.ts";
 export {
   importReservation,
   matchingCustomer,
@@ -40,7 +40,13 @@ export {
   type ScheduleRoom,
 } from "./schedule.ts";
 export { hotelStatistics, roomStatistics, roomStatisticsPeriods, roomStatisticsRange, type RoomStatisticsPeriod } from "./room-statistics.ts";
-export { refreshInvoiceTerminalPayment, refreshTerminalPaymentAttempt, startInvoiceTerminalPayment, terminalPaymentState } from "./terminal-payments.ts";
+export {
+  refreshInvoiceTerminalPayment,
+  refreshTerminalPaymentAttempt,
+  startInvoiceTerminalPayment,
+  terminalPaymentReadiness,
+  terminalPaymentState,
+} from "./terminal-payments.ts";
 export {
   listTerminalPaymentHistory,
   recheckTerminalPaymentStatus,

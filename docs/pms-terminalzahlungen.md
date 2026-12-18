@@ -10,8 +10,8 @@ ausschließlich aus der PMS-Tabelle `pms_terminal_payment_attempts`. Haben bleib
 externes Rechnungsmodul und stellt für diese Historie weder Daten noch Endpunkte bereit.
 
 Beim Start einer Zahlung speichert PMS vor dem Gateway-Aufruf Zahlungs-ID,
-Rechnungs-ID, Rechnungsnummer, Kunde und Betrag. Antworten und spätere Statusänderungen
-des ZVT-Gateways aktualisieren denselben lokalen Datensatz. Dadurch bleiben auch
+Rechnungs-ID, Buchungsreferenz, Kunde und Bruttobetrag des Rechnungsentwurfs. Antworten
+und spätere Statusänderungen des ZVT-Gateways aktualisieren denselben lokalen Datensatz. Dadurch bleiben auch
 abgebrochene, fehlgeschlagene und ungeklärte Vorgänge nachvollziehbar.
 
 Die Historie bietet Suche nach Rechnungsnummer, Kunde oder Zahlungs-ID,
@@ -19,16 +19,39 @@ Status- und Zeitraumfilter, Seitennavigation, Kennzahlen und eine Detailansicht.
 Simulatorerfolge sind als nicht produktiv gekennzeichnet und zählen nicht als
 erfolgreiche Zahlungen.
 
+Nach einer real erfolgreichen Terminalzahlung setzt PMS einen Rechnungsentwurf über die
+Haben-API auf `bereits_bezahlt`, hinterlegt `Kartenterminal (ZVT)` und das Zahlungsdatum
+und schreibt den Entwurf anschließend ohne E-Mail-Versand fest. Die von Haben vergebene
+Rechnungsnummer wird in die lokale Zahlungshistorie übernommen. Ein Simulatorerfolg löst
+diese Schritte ausdrücklich nicht aus.
+
+## Prüfung der Kundenanschrift
+
+Vor dem Zahlungsstart liest PMS die zum Rechnungsentwurf gehörende Kundenanschrift über
+die Haben-API. Straße, PLZ, Ort und zweistelliger Ländercode müssen vorhanden sein. Bei
+fehlenden Angaben bleibt die Terminalzahlung gesperrt und die Rechnungsansicht bietet den
+PMS-Dialog **Kundenanschrift ergänzen** an. Das Speichern aktualisiert den zugehörigen
+Rechnungskunden im Hintergrund über die API; Haben muss dafür nicht geöffnet werden.
+
+Dieselbe Prüfung läuft serverseitig unmittelbar vor dem Gateway-Aufruf erneut. Ein
+manipulierter oder veralteter Browser kann die Sperre deshalb nicht umgehen und es wird
+noch kein Zahlungsversuch angelegt, solange die Anschrift unvollständig ist.
+
 ## Status erneut prüfen
 
 **Status erneut prüfen** liest ausschließlich `GET /zahlungen/{zahlungsId}` beim
 ZVT-Gateway und aktualisiert danach den vorhandenen PMS-Datensatz. Die Aktion startet
 niemals eine zweite Zahlung. Ein nicht erreichbares Gateway oder uneindeutiges Ergebnis
 bleibt als `unknown` gespeichert und sperrt weiterhin einen erneuten Zahlungsstart.
+War die Kartenzahlung bereits erfolgreich, aber Haben vorübergehend nicht erreichbar,
+wiederholt die Statusprüfung nur die Zuordnung und das Festschreiben in Haben – nicht die
+Kartenzahlung.
 
 ## Abgrenzung zu Haben
 
-PMS erzeugt aus der Historie keine Buchung oder Zahlungszuordnung in Haben. Der
-Zahlungsabgleich der externen Rechnung bleibt unabhängig davon in Haben. Der Link
-**Rechnung anzeigen** wird lediglich aus der bekannten Rechnungs-ID und der öffentlichen
-Haben-Adresse gebildet.
+PMS verwaltet ausschließlich Kartenterminalzahlungen. Barzahlung und Überweisung werden
+nicht im PMS angeboten oder gespeichert, sondern ausschließlich in Haben verwaltet.
+Auch bereits festgeschriebene Rechnungen werden nicht nachträglich im PMS bezahlt, weil
+Haben dafür keinen Zahlungsendpunkt bereitstellt.
+Rechnungsdaten und das Original-PDF bleiben Eigentum des unveränderten Haben-Moduls; PMS
+greift nur über dessen API darauf zu.

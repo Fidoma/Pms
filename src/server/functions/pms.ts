@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "../middleware.ts";
+import { updateHabenContactAddress } from "../haben-api.ts";
 import {
   cancelReservation,
   createReservationInvoice,
@@ -9,7 +10,6 @@ import {
   defaultScheduleRange,
   getTourismReport,
   getPmsInvoice,
-  finalizePmsInvoice,
   hotelStatistics,
   prefillTourismReport,
   listReservations,
@@ -31,6 +31,7 @@ import {
   saveTourismReport,
   startInvoiceTerminalPayment,
   terminalPaymentState,
+  terminalPaymentReadiness,
   terminalPaymentDetail,
   terminalPaymentHistoryQuerySchema,
   tourismReportCsv,
@@ -70,15 +71,31 @@ export const getPmsInvoiceDetails = createServerFn({ method: "GET" })
   .validator(z.object({ id: z.uuid() }))
   .handler(({ data }) => getPmsInvoice(data.id));
 
-export const finalizePmsInvoiceDraft = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(z.object({ id: z.uuid() }))
-  .handler(({ data }) => finalizePmsInvoice(data.id));
-
 export const getPmsTerminalPaymentState = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(z.object({ invoiceId: z.uuid() }))
   .handler(({ data }) => terminalPaymentState(data.invoiceId));
+
+export const getPmsTerminalPaymentReadiness = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(z.object({ invoiceId: z.uuid() }))
+  .handler(({ data }) => terminalPaymentReadiness(data.invoiceId));
+
+export const updatePmsInvoiceCustomerAddress = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({
+    contactId: z.uuid(),
+    name: z.string().trim().min(1, "Der Name fehlt.").max(200),
+    email: z.string().trim().email("Die E-Mail-Adresse ist ungültig.").or(z.literal("")),
+    strasse: z.string().trim().min(1, "Die Straße fehlt.").max(200),
+    plz: z.string().trim().min(1, "Die PLZ fehlt.").max(20),
+    ort: z.string().trim().min(1, "Der Ort fehlt.").max(100),
+    land: z.string().trim().toUpperCase().length(2, "Das Land muss als zweistelliger Code angegeben werden."),
+  }))
+  .handler(({ data }) => {
+    const { contactId, ...contact } = data;
+    return updateHabenContactAddress(contactId, contact);
+  });
 
 export const startPmsTerminalPayment = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

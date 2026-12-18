@@ -65,6 +65,7 @@ describe("Haben-Anbindung", () => {
       priceMode: "brutto",
       lines: [{ quantity: 2000 }],
     });
+    expect(received?.body).not.toHaveProperty("sellerOrderReference");
   });
 
   it("liest die Rechnung für die PMS-Ansicht und verwendet die öffentliche Haben-Adresse", async () => {
@@ -95,6 +96,23 @@ describe("Haben-Anbindung", () => {
     expect(received?.body).not.toHaveProperty("externalId");
   });
 
+  it("aktualisiert eine Kundenanschrift aus dem PMS über die Haben-API", async () => {
+    const { updateHabenContactAddress } = await import("./haben-api.ts");
+    await updateHabenContactAddress("00000000-0000-4000-8000-000000000002", {
+      name: "Musterkunde",
+      email: "kunde@example.de",
+      strasse: "Musterstraße 1",
+      plz: "12345",
+      ort: "Musterstadt",
+      land: "DE",
+    });
+    expect(received).toMatchObject({
+      method: "PATCH",
+      path: "/api/v1/kontakte/00000000-0000-4000-8000-000000000002",
+      body: { name: "Musterkunde", email: "kunde@example.de", strasse: "Musterstraße 1", plz: "12345", ort: "Musterstadt", land: "DE" },
+    });
+  });
+
   it("schreibt einen Rechnungsentwurf ohne automatischen E-Mail-Versand fest", async () => {
     const { finalizeHabenInvoice } = await import("./haben-api.ts");
     await finalizeHabenInvoice("00000000-0000-4000-8000-000000000001");
@@ -102,6 +120,16 @@ describe("Haben-Anbindung", () => {
       method: "POST",
       path: "/api/v1/rechnungen/00000000-0000-4000-8000-000000000001/festschreiben",
       body: { senden: false },
+    });
+  });
+
+  it("markiert eine Terminalzahlung vor dem Festschreiben als bereits bezahlt", async () => {
+    const { markHabenInvoicePaidByTerminal } = await import("./haben-api.ts");
+    await markHabenInvoicePaidByTerminal("00000000-0000-4000-8000-000000000001", "2026-12-18");
+    expect(received).toMatchObject({
+      method: "PATCH",
+      path: "/api/v1/rechnungen/00000000-0000-4000-8000-000000000001",
+      body: { paymentMethod: "bereits_bezahlt", paidVia: "Kartenterminal (ZVT)", paidOn: "2026-12-18" },
     });
   });
 

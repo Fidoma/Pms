@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { matchingCustomer, reservationImportInputSchema } from "./reservation-imports.ts";
 
-const contact = { id: "1", kundennummer: null, name: "Hotelgast", ort: "Bonn", land: "DE", email: "gast@example.de", archived: false };
+const contact = {
+  id: "1",
+  kundennummer: null,
+  name: "Hotelgast",
+  strasse: "Musterstraße 1",
+  plz: "53111",
+  ort: "Bonn",
+  land: "DE",
+  email: "gast@example.de",
+  archived: false,
+};
 
 describe("Reservierungsimport", () => {
   it("findet bestehende Kunden unabhängig von der Schreibweise der E-Mail-Adresse", () => {

@@ -1,17 +1,18 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Icon } from "../Icon.tsx";
+import { FormDialog } from "./FormDialog.tsx";
 import { SideDialog } from "./SideDialog.tsx";
 import { formatEuro } from "../../lib/money.ts";
 import { errorMessage } from "../../lib/format.ts";
-import { getPmsTerminalPaymentDetail, recheckPmsTerminalPaymentStatus, type getPmsTerminalPayments } from "../../server/functions/pms.ts";
+import { getPmsTerminalPaymentDetail, getPmsTerminalPayments, recheckPmsTerminalPaymentStatus } from "../../server/functions/pms.ts";
 
 type History = Awaited<ReturnType<typeof getPmsTerminalPayments>>;
 type Payment = History["data"][number];
 type PaymentStatus = Payment["status"];
 type Detail = Awaited<ReturnType<typeof getPmsTerminalPaymentDetail>>;
-type Filters = { q?: string; status?: PaymentStatus; from?: string; to?: string; page: number };
+export type TerminalPaymentFilters = { q?: string; status?: PaymentStatus; from?: string; to?: string; page: number };
 
 const pageSize = 25;
 const statusLabels: Record<PaymentStatus, string> = {
@@ -38,14 +39,73 @@ const recheckable: PaymentStatus[] = ["sending", "awaiting_card", "processing", 
 const formatDateTime = (value: string) =>
   new Intl.DateTimeFormat("de-DE", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Berlin" }).format(new Date(value));
 
+const initialFilters: TerminalPaymentFilters = { page: 1 };
+
+export function TerminalPaymentsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const loadHistory = useServerFn(getPmsTerminalPayments);
+  const [history, setHistory] = useState<History | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [filters, setFilters] = useState<TerminalPaymentFilters>(initialFilters);
+
+  const load = useCallback(async (next: TerminalPaymentFilters) => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      setHistory(await loadHistory({ data: next }));
+    } catch (cause) {
+      setHistory(null);
+      setLoadError(errorMessage(cause));
+    } finally {
+      setLoading(false);
+    }
+  }, [loadHistory]);
+
+  useEffect(() => {
+    if (open) void load(filters);
+  }, [open]);
+
+  function changeFilters(next: TerminalPaymentFilters) {
+    setFilters(next);
+    void load(next);
+  }
+
+  return (
+    <FormDialog open={open} title="Terminalzahlungen" onClose={onClose}>
+      <div className="terminal-payments-dialog-content">
+        <TerminalPaymentsPage
+          history={history}
+          loadError={loadError}
+          loading={loading}
+          filters={filters}
+          embedded
+          onFiltersChange={changeFilters}
+          onReload={() => load(filters)}
+        />
+        <div className="actions form-footer">
+          <button type="button" className="btn" onClick={onClose}>Schließen</button>
+        </div>
+      </div>
+    </FormDialog>
+  );
+}
+
 export function TerminalPaymentsPage({
   history,
   loadError,
   filters,
+  loading = false,
+  embedded = false,
+  onFiltersChange,
+  onReload,
 }: {
   history: History | null;
   loadError: string | null;
-  filters: Filters;
+  filters: TerminalPaymentFilters;
+  loading?: boolean;
+  embedded?: boolean;
+  onFiltersChange?: (filters: TerminalPaymentFilters) => void;
+  onReload?: () => void | Promise<void>;
 }) {
   const router = useRouter();
   const loadDetail = useServerFn(getPmsTerminalPaymentDetail);
@@ -68,20 +128,21 @@ export function TerminalPaymentsPage({
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void router.navigate({
-      to: "/terminalzahlungen",
-      search: {
-        q: query.trim() || undefined,
-        status: status || undefined,
-        from: from || undefined,
-        to: to || undefined,
-        page: 1,
-      },
-    });
+    const next = {
+      q: query.trim() || undefined,
+      status: status || undefined,
+      from: from || undefined,
+      to: to || undefined,
+      page: 1,
+    };
+    if (onFiltersChange) onFiltersChange(next);
+    else void router.navigate({ to: "/terminalzahlungen", search: next });
   }
 
   function goToPage(page: number) {
-    void router.navigate({ to: "/terminalzahlungen", search: { ...filters, page } });
+    const next = { ...filters, page };
+    if (onFiltersChange) onFiltersChange(next);
+    else void router.navigate({ to: "/terminalzahlungen", search: next });
   }
 
   async function openDetails(payment: Payment) {
@@ -104,7 +165,8 @@ export function TerminalPaymentsPage({
     setDetailError(null);
     try {
       setDetail(await recheckStatus({ data: { id: detail.id } }));
-      await router.invalidate();
+      if (onReload) await onReload();
+      else await router.invalidate();
     } catch (cause) {
       setDetailError(errorMessage(cause));
     } finally {
@@ -115,16 +177,18 @@ export function TerminalPaymentsPage({
   const totalPages = history ? Math.max(1, Math.ceil(history.total / pageSize)) : 1;
 
   return (
-    <section className="terminal-payments-page" aria-labelledby="terminal-payments-title">
-      <header className="terminal-payments-heading">
-        <div>
-          <div className="eyebrow">Verwaltung</div>
-          <h1 id="terminal-payments-title">Terminalzahlungen</h1>
-        </div>
-        <Link className="btn" to="/">
-          <Icon name="chevron-left" size={16} /> Belegungsplan
-        </Link>
-      </header>
+    <section className="terminal-payments-page" aria-label={embedded ? "Terminalzahlungen" : undefined} aria-labelledby={embedded ? undefined : "terminal-payments-title"}>
+      {!embedded && (
+        <header className="terminal-payments-heading">
+          <div>
+            <div className="eyebrow">Verwaltung</div>
+            <h1 id="terminal-payments-title">Terminalzahlungen</h1>
+          </div>
+          <Link className="btn" to="/">
+            <Icon name="chevron-left" size={16} /> Belegungsplan
+          </Link>
+        </header>
+      )}
 
       {history && (
         <section className="terminal-payment-kpis" aria-label="Kennzahlen">
@@ -174,8 +238,10 @@ export function TerminalPaymentsPage({
             <p>{loadError}</p>
             <p className="muted">Die Historie wird aus der lokalen PMS-Zahlungstabelle geladen.</p>
           </div>
-          <button type="button" className="btn" onClick={() => void router.invalidate()}>Erneut laden</button>
+          <button type="button" className="btn" onClick={() => onReload ? void onReload() : void router.invalidate()}>Erneut laden</button>
         </section>
+      ) : loading && !history ? (
+        <div className="terminal-payment-loading" role="status">Zahlungsvorgänge werden aus dem PMS geladen …</div>
       ) : history ? (
         <>
           <div className="terminal-payment-table-wrap">

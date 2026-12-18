@@ -16,6 +16,7 @@ import { RoomForm } from "../components/pms/RoomForm.tsx";
 import { ScheduleToolbar, reservationReference } from "../components/pms/ScheduleToolbar.tsx";
 import { SideDialog } from "../components/pms/SideDialog.tsx";
 import { TourismStatistics } from "../components/pms/TourismStatistics.tsx";
+import { TerminalPaymentsDialog } from "../components/pms/TerminalPaymentsPage.tsx";
 import { errorMessage, formatRoomCleaning } from "../lib/format.ts";
 import type { Notice } from "../lib/use-action.ts";
 import {
@@ -105,6 +106,7 @@ function SchedulePage() {
   const [showingSettings, setShowingSettings] = useState(false);
   const [showingHotelStatistics, setShowingHotelStatistics] = useState(false);
   const [showingTourismStatistics, setShowingTourismStatistics] = useState(false);
+  const [showingTerminalPayments, setShowingTerminalPayments] = useState(false);
   const [pendingRoomStatus, setPendingRoomStatus] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<Reservation | null>(null);
   const [creatingInvoiceId, setCreatingInvoiceId] = useState<string | null>(null);
@@ -220,6 +222,7 @@ function SchedulePage() {
         onSettings={() => void withFreshFormOptions(() => setShowingSettings(true))}
         onHotelStatistics={() => setShowingHotelStatistics(true)}
         onTourismStatistics={() => setShowingTourismStatistics(true)}
+        onTerminalPayments={() => setShowingTerminalPayments(true)}
         habenUrl={integration.habenUrl}
         onLogout={integration.authenticationEnabled ? async () => {
           await authClient.signOut();
@@ -448,6 +451,7 @@ function SchedulePage() {
           </div>
         </div>
       </FormDialog>
+      <TerminalPaymentsDialog open={showingTerminalPayments} onClose={() => setShowingTerminalPayments(false)} />
       <ConfirmDialog
         open={confirming !== null}
         title="Reservierung stornieren?"
