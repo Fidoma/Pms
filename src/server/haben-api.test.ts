@@ -133,6 +133,20 @@ describe("Haben-Anbindung", () => {
     });
   });
 
+  it("kennzeichnet eine erfolgreiche Simulatorzahlung sichtbar in Haben", async () => {
+    const { markHabenInvoicePaidByTerminal } = await import("./haben-api.ts");
+    await markHabenInvoicePaidByTerminal(
+      "00000000-0000-4000-8000-000000000001",
+      "2026-12-18",
+      "Kartenterminal (ZVT-Simulator)",
+    );
+    expect(received?.body).toMatchObject({
+      paymentMethod: "bereits_bezahlt",
+      paidVia: "Kartenterminal (ZVT-Simulator)",
+      paidOn: "2026-12-18",
+    });
+  });
+
   it("lädt das Original-PDF mit dem Haben-Token serverseitig", async () => {
     const { getHabenInvoicePdf } = await import("./haben-api.ts");
     await getHabenInvoicePdf("00000000-0000-4000-8000-000000000001");

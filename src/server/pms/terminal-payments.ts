@@ -14,12 +14,22 @@ import {
 
 const BLOCKING: TerminalPaymentStatus[] = ["sending", "awaiting_card", "processing", "unknown"];
 const FINAL: TerminalPaymentStatus[] = ["successful", "demo_successful", "cancelled", "failed"];
+const SETTLED: TerminalPaymentStatus[] = ["successful", "demo_successful"];
 
 type Attempt = typeof schema.pmsTerminalPaymentAttempts.$inferSelect;
 
 const berlinDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date());
 
 const paymentAmount = (invoice: Awaited<ReturnType<typeof getHabenInvoice>>) => invoice.gross;
+
+function paidViaText(attempt: Attempt) {
+  const terminal = attempt.status === "demo_successful" ? "Kartenterminal (ZVT-Simulator)" : "Kartenterminal (ZVT)";
+  const receipt = typeof attempt.gatewayPayload?.quittungsnummer === "string" ? attempt.gatewayPayload.quittungsnummer.trim() : "";
+  const reference = attempt.gatewayReference?.trim() ?? "";
+  const detail = receipt ? `Bon-ID ${receipt}` : reference ? `Transaktions-ID ${reference}` : "";
+  const available = 120 - terminal.length - 3;
+  return detail ? `${terminal} · ${detail.slice(0, Math.max(0, available))}` : terminal;
+}
 
 const addressFields = [
   ["strasse", "Straße"],
@@ -156,7 +166,7 @@ async function settleSuccessfulDraft(attempt: Attempt): Promise<Attempt> {
   try {
     const invoice = await getHabenInvoice(attempt.invoiceId);
     if (invoice.status === "draft") {
-      await markHabenInvoicePaidByTerminal(invoice.id, berlinDay());
+      await markHabenInvoicePaidByTerminal(invoice.id, berlinDay(), paidViaText(attempt));
       const finalized = await finalizeHabenInvoice(invoice.id);
       const [updated] = await db
         .update(schema.pmsTerminalPaymentAttempts)
@@ -189,7 +199,7 @@ async function settleSuccessfulDraft(attempt: Attempt): Promise<Attempt> {
 
 async function applyAndSettle(attempt: Attempt, result: TerminalResult) {
   const updated = await applyResult(attempt, result);
-  return updated.status === "successful" ? settleSuccessfulDraft(updated) : updated;
+  return SETTLED.includes(updated.status) ? settleSuccessfulDraft(updated) : updated;
 }
 
 async function ensureUniqueReference(attempt: Attempt, reference: string | null) {
@@ -253,7 +263,7 @@ export async function refreshInvoiceTerminalPayment(invoiceId: string) {
 export async function refreshTerminalPaymentAttempt(id: string) {
   const [attempt] = await db.select().from(schema.pmsTerminalPaymentAttempts).where(eq(schema.pmsTerminalPaymentAttempts.id, id)).limit(1);
   if (!attempt) throw new UserError("Dieser Terminal-Zahlungsversuch ist nicht vorhanden.");
-  if (attempt.status === "successful") return attemptOut(await settleSuccessfulDraft(attempt));
+  if (SETTLED.includes(attempt.status)) return attemptOut(await settleSuccessfulDraft(attempt));
   if (FINAL.includes(attempt.status)) return attemptOut(attempt);
   return attemptOut(await applyAndSettle(attempt, await getTerminalPaymentStatus(attempt.id)));
 }

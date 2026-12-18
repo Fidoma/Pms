@@ -16,14 +16,18 @@ abgebrochene, fehlgeschlagene und ungeklärte Vorgänge nachvollziehbar.
 
 Die Historie bietet Suche nach Rechnungsnummer, Kunde oder Zahlungs-ID,
 Status- und Zeitraumfilter, Seitennavigation, Kennzahlen und eine Detailansicht.
-Simulatorerfolge sind als nicht produktiv gekennzeichnet und zählen nicht als
-erfolgreiche Zahlungen.
+Simulatorerfolge bleiben in der PMS-Historie als nicht produktiv gekennzeichnet. Für den
+vollständigen Testablauf schließen sie den Rechnungsentwurf jedoch ebenfalls ab und werden
+in Haben sichtbar als `Kartenterminal (ZVT-Simulator)` vermerkt.
 
 Nach einer real erfolgreichen Terminalzahlung setzt PMS einen Rechnungsentwurf über die
 Haben-API auf `bereits_bezahlt`, hinterlegt `Kartenterminal (ZVT)` und das Zahlungsdatum
 und schreibt den Entwurf anschließend ohne E-Mail-Versand fest. Die von Haben vergebene
-Rechnungsnummer wird in die lokale Zahlungshistorie übernommen. Ein Simulatorerfolg löst
-diese Schritte ausdrücklich nicht aus.
+Rechnungsnummer wird in die lokale Zahlungshistorie übernommen. Beim produktiven Terminal
+beginnt der Zahlungsweg mit `Kartenterminal (ZVT)`, beim Simulator eindeutig mit
+`Kartenterminal (ZVT-Simulator)`. Liefert das Terminal eine Quittungsnummer, ergänzt PMS
+sie als `Bon-ID`; andernfalls wird die eindeutige `Transaktions-ID` aus der ZVT-Antwort
+verwendet. Die interne PMS-Zahlungs-ID wird nicht als Terminalreferenz ausgegeben.
 
 ## Prüfung der Kundenanschrift
 

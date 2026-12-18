@@ -146,12 +146,12 @@ export async function finalizeHabenInvoice(id: string) {
   }));
 }
 
-export async function markHabenInvoicePaidByTerminal(id: string, paidOn: string) {
+export async function markHabenInvoicePaidByTerminal(id: string, paidOn: string, paidVia = "Kartenterminal (ZVT)") {
   return withPublicUrl(await request<HabenInvoice>(`/rechnungen/${encodeURIComponent(id)}`, {
     method: "PATCH",
     body: JSON.stringify({
       paymentMethod: "bereits_bezahlt",
-      paidVia: "Kartenterminal (ZVT)",
+      paidVia,
       paidOn,
     }),
   }));

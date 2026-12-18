@@ -38,6 +38,7 @@ type PaymentState = Awaited<ReturnType<typeof getPmsTerminalPaymentState>>;
 type PaymentReadiness = Awaited<ReturnType<typeof getPmsTerminalPaymentReadiness>>;
 type Attempt = NonNullable<PaymentState["attempt"]>;
 const activeStatuses: Attempt["status"][] = ["sending", "awaiting_card", "processing"];
+const settledStatuses: Attempt["status"][] = ["successful", "demo_successful"];
 const statusLabel: Record<Attempt["status"], string> = {
   sending: "Zahlung wird gestartet …",
   awaiting_card: "Bitte Karte am Terminal vorhalten.",
@@ -91,7 +92,7 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
     await action.run(async () => {
       const attempt = await refreshPayment({ data: { invoiceId: currentInvoice.id } });
       setPayment((current) => current && ({ ...current, attempt }));
-      if (attempt?.status === "successful") {
+      if (attempt && settledStatuses.includes(attempt.status)) {
         setCurrentInvoice(await reloadInvoice({ data: { id: currentInvoice.id } }));
         await router.invalidate();
       }
@@ -99,7 +100,7 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
   }
 
   useEffect(() => {
-    if (!payment?.attempt || !activeStatuses.includes(payment.attempt.status)) return;
+    if (!payment?.attempt || (!activeStatuses.includes(payment.attempt.status) && !(draft && payment.attempt.status === "demo_successful"))) return;
     const timer = window.setTimeout(() => void refresh(), 3_000);
     return () => window.clearTimeout(timer);
   }, [payment?.attempt?.id, payment?.attempt?.status]);
@@ -108,7 +109,7 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
     await action.run(async () => {
       const attempt = await startPayment({ data: { invoiceId: currentInvoice.id } });
       setPayment((current) => current && ({ ...current, attempt }));
-      if (attempt?.status === "successful") {
+      if (attempt && settledStatuses.includes(attempt.status)) {
         setCurrentInvoice(await reloadInvoice({ data: { id: currentInvoice.id } }));
         await router.invalidate();
       }
@@ -117,7 +118,7 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
 
   const attempt = payment?.attempt ?? null;
   const unresolved = attempt?.status === "unknown";
-  const retryable = attempt && ["cancelled", "failed", "demo_successful"].includes(attempt.status);
+  const retryable = attempt && ["cancelled", "failed"].includes(attempt.status);
   const terminalReady = payment?.configured && payment.health.available && !payment.blockedByOtherInvoice && readiness?.ready;
   return (
     <div className="invoice-view">
@@ -199,7 +200,7 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
           </div>
         </div>
       )}
-      {attempt?.status === "successful" && (
+      {attempt && settledStatuses.includes(attempt.status) && (
         <div className="banner banner-info">Die Terminalzahlung ist im PMS dokumentiert und die Rechnung wurde in Haben als per Kartenterminal bezahlt übernommen.</div>
       )}
       <NoticeBanner notice={action.notice} />
