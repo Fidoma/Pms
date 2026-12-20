@@ -239,7 +239,13 @@ function SchedulePage() {
           </button>
         </section>
       ) : (
-        <ReservationSchedule data={schedule} onEvent={openReservation} onSelect={selectRange} onRoom={openRoom} />
+        <ReservationSchedule
+          data={schedule}
+          scrollDays={options.scrollDays}
+          onEvent={openReservation}
+          onSelect={selectRange}
+          onRoom={openRoom}
+        />
       )}
       <div className="schedule-legend" aria-label="Legende">
         <span>

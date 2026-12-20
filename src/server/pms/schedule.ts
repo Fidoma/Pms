@@ -119,7 +119,7 @@ export async function reservationSchedule(startDate: string, endDate: string, to
   return { startDate, endDate, days, rooms, events };
 }
 
-export function defaultScheduleRange(today: string): { startDate: string; endDate: string } {
-  const startDate = addDays(today, -32);
+export function defaultScheduleRange(today: string, scrollDays = 0): { startDate: string; endDate: string } {
+  const startDate = addDays(addDays(today, scrollDays), -32);
   return { startDate, endDate: addDays(startDate, 90) };
 }

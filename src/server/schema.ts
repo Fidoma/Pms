@@ -52,6 +52,7 @@ export const pmsSettings = pgTable("pms_settings", {
   defaultArticleId: uuid("default_article_id"),
   dateFormat: text("date_format", { enum: ["DD.MM.YYYY", "MM/DD/YYYY", "YYYY-MM-DD"] }).notNull().default("DD.MM.YYYY"),
   bookingNumberFormat: text("booking_number_format").notNull().default("PMS-yyyy-0001"),
+  scrollDays: integer("scroll_days").notNull().default(0),
   bookingNumberCounter: integer("booking_number_counter").notNull().default(0),
   bookingNumberYear: smallint("booking_number_year"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

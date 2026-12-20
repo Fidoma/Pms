@@ -20,6 +20,8 @@ export function selectedScheduleRange(roomId: string, startDate: string, exclusi
   };
 }
 
+export const scheduleScrollDate = (today: string, scrollDays: number) => addDays(today, scrollDays);
+
 function escapeHtml(value: unknown): string {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -136,11 +138,13 @@ export function ReservationSchedule({
   onEvent,
   onSelect,
   onRoom,
+  scrollDays,
 }: {
   data: ReservationScheduleData;
   onEvent: (reservationId: string) => void;
   onSelect: (selection: ScheduleSelection) => void;
   onRoom: (roomId: string) => void;
+  scrollDays: number;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const scheduler = useRef<DayPilotSchedulerInstance | null>(null);
@@ -169,7 +173,7 @@ export function ReservationSchedule({
         );
         scheduler.current = instance;
         instance.init();
-        instance.scrollTo(DayPilot.Date.today().addDays(-5));
+        instance.scrollTo(scheduleScrollDate(DayPilot.Date.today().toString("yyyy-MM-dd"), scrollDays));
       })
       .catch(() => active && setError("Der grafische Belegungsplan konnte nicht geladen werden."));
     return () => {
@@ -178,7 +182,7 @@ export function ReservationSchedule({
       scheduler.current = null;
       container.current?.replaceChildren();
     };
-  }, [data, onEvent, onRoom, onSelect]);
+  }, [data, onEvent, onRoom, onSelect, scrollDays]);
 
   return (
     <>

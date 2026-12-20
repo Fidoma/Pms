@@ -11,6 +11,7 @@ export class PmsSettingsError extends UserError {}
 export const pmsSettingsInputSchema = z.object({
   defaultArticleId: z.uuid("Bitte einen gültigen Artikel auswählen.").nullable(),
   dateFormat: z.enum(["DD.MM.YYYY", "MM/DD/YYYY", "YYYY-MM-DD"]),
+  scrollDays: z.number().int("Die Scroll-Tage müssen eine ganze Zahl sein.").min(-100_000).max(100_000),
   bookingNumberFormat: z
     .string()
     .trim()
@@ -24,11 +25,12 @@ export async function getPmsSettings(): Promise<z.output<typeof pmsSettingsInput
     .select({
       defaultArticleId: schema.pmsSettings.defaultArticleId,
       dateFormat: schema.pmsSettings.dateFormat,
+      scrollDays: schema.pmsSettings.scrollDays,
       bookingNumberFormat: schema.pmsSettings.bookingNumberFormat,
     })
     .from(schema.pmsSettings)
     .where(eq(schema.pmsSettings.id, 1));
-  return settings ?? { defaultArticleId: null, dateFormat: "DD.MM.YYYY", bookingNumberFormat: "PMS-yyyy-0001" };
+  return settings ?? { defaultArticleId: null, dateFormat: "DD.MM.YYYY", scrollDays: 0, bookingNumberFormat: "PMS-yyyy-0001" };
 }
 
 /** Speichert die installationsweit eindeutigen PMS-Einstellungen mit Audit-Akteur. */
@@ -48,6 +50,7 @@ export async function savePmsSettings(actor: string, input: PmsSettingsInput): P
       .returning({
         defaultArticleId: schema.pmsSettings.defaultArticleId,
         dateFormat: schema.pmsSettings.dateFormat,
+        scrollDays: schema.pmsSettings.scrollDays,
         bookingNumberFormat: schema.pmsSettings.bookingNumberFormat,
       });
     return settings!;

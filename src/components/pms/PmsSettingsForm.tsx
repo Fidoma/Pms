@@ -27,6 +27,7 @@ export function PmsSettingsForm({
   const save = useServerFn(savePmsSettingsOptions);
   const [defaultArticleId, setDefaultArticleId] = useState(options.defaultArticleId ?? "");
   const [dateFormat, setDateFormat] = useState<DateFormat>(options.dateFormat);
+  const [scrollDays, setScrollDays] = useState(options.scrollDays);
   const [bookingNumberFormat, setBookingNumberFormat] = useState(options.bookingNumberFormat);
   const [busy, setBusy] = useState(false);
   const [restoringRoomId, setRestoringRoomId] = useState<string | null>(null);
@@ -37,7 +38,7 @@ export function PmsSettingsForm({
     setBusy(true);
     setError(null);
     try {
-      await save({ data: { defaultArticleId: defaultArticleId || null, dateFormat, bookingNumberFormat } });
+      await save({ data: { defaultArticleId: defaultArticleId || null, dateFormat, scrollDays, bookingNumberFormat } });
       await router.invalidate();
       onDone({ tone: "ok", text: "PMS-Einstellungen gespeichert." });
     } catch (cause) {
@@ -74,6 +75,22 @@ export function PmsSettingsForm({
               </option>
             ))}
           </select>
+        )}
+      </Field>
+      <Field
+        label="Scroll-Tage"
+        hint="Bestimmt das Startziel im Belegungsplan relativ zu heute: 0 = heute, 10 = in zehn Tagen, −10 = vor zehn Tagen."
+      >
+        {(control) => (
+          <input
+            {...control}
+            type="number"
+            step="1"
+            value={scrollDays}
+            required
+            disabled={busy}
+            onChange={(event) => setScrollDays(event.currentTarget.valueAsNumber)}
+          />
         )}
       </Field>
       <Field

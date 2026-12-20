@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayPilotEvents, dayPilotResources, selectedScheduleRange } from "./ReservationSchedule.tsx";
+import { dayPilotEvents, dayPilotResources, scheduleScrollDate, selectedScheduleRange } from "./ReservationSchedule.tsx";
 
 describe("DayPilot-Mapping", () => {
   it("bildet Zimmer und archivierte Kennzeichnung ab und escaped fremde Texte", () => {
@@ -56,5 +56,11 @@ describe("DayPilot-Mapping", () => {
       arrivalDate: "2027-01-20",
       departureDate: "2027-01-21",
     });
+  });
+
+  it("berechnet das Scroll-Zieldatum relativ zu heute", () => {
+    expect(scheduleScrollDate("2026-12-20", 0)).toBe("2026-12-20");
+    expect(scheduleScrollDate("2026-12-20", 10)).toBe("2026-12-30");
+    expect(scheduleScrollDate("2026-12-20", -10)).toBe("2026-12-10");
   });
 });

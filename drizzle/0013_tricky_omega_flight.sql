@@ -1,0 +1,1 @@
+ALTER TABLE "pms_settings" ADD COLUMN "scroll_days" integer DEFAULT 0 NOT NULL;

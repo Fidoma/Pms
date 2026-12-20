@@ -10,6 +10,7 @@ import {
   defaultScheduleRange,
   getTourismReport,
   getPmsInvoice,
+  getPmsSettings,
   hotelStatistics,
   prefillTourismReport,
   listReservations,
@@ -54,7 +55,8 @@ export const getReservationSchedule = createServerFn({ method: "GET" })
   .validator(scheduleInputSchema)
   .handler(async ({ data }) => {
     const currentDay = today();
-    const defaults = defaultScheduleRange(currentDay);
+    const settings = await getPmsSettings();
+    const defaults = defaultScheduleRange(currentDay, settings.scrollDays);
     const explicitRange = data.start && data.end ? { startDate: data.start, endDate: data.end } : defaults;
     return reservationSchedule(explicitRange.startDate, explicitRange.endDate, currentDay);
   });
