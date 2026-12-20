@@ -99,6 +99,29 @@ bun run db:migrate
 bun run dev
 ```
 
+Alternativ startet der Docker-Entwicklungsmodus PMS mit Vite-Hot-Reload, derselben
+Datenbank und denselben internen Netzen wie die lokale Installation:
+
+```sh
+docker compose -f compose.yml -f compose.dev.yml up -d
+```
+
+Der Quellcode wird in den Container eingebunden. Änderungen an TypeScript, React und
+CSS erscheinen deshalb ohne Image-Neubau direkt im Browser. Mit
+`PMS_BIND_ADDRESS=0.0.0.0` ist der Dev-Server im LAN unter
+`http://<IP-DES-RECHNERS>:3300` erreichbar. `BETTER_AUTH_URL` und
+`BETTER_AUTH_TRUSTED_ORIGINS` müssen diese LAN-Adresse enthalten.
+
+Zurück zum Produktionscontainer:
+
+```sh
+docker compose up -d --build app
+```
+
+Änderungen an Abhängigkeiten installieren sich beim nächsten Dev-Start automatisch.
+Datenbankmigrationen und Änderungen an Umgebungsvariablen erfordern weiterhin einen
+Neustart des Dev-Containers.
+
 Prüfungen:
 
 ```sh

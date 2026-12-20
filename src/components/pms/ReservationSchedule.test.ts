@@ -7,7 +7,7 @@ describe("DayPilot-Mapping", () => {
       {
         id: "room-zimmer",
         name: "<101>",
-        html: '<span class="reservation-room-header"><span>&lt;101&gt;</span><span class="reservation-room-archived">Archiviert</span></span>',
+        html: '<span class="reservation-room-header"><span>&lt;101&gt;</span><span class="reservation-room-archived" title="Archiviert" aria-label="Archiviert"></span></span>',
       },
     ]);
   });

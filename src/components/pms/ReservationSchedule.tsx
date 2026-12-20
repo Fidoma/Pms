@@ -35,7 +35,7 @@ export function dayPilotResources(rooms: ScheduleRoom[]) {
   return rooms.map((room) => ({
     id: `room-${room.id}`,
     name: room.number,
-    html: `<span class="reservation-room-header"><span>${escapeHtml(room.number)}</span>${room.archived ? '<span class="reservation-room-archived">Archiviert</span>' : ""}</span>`,
+    html: `<span class="reservation-room-header"><span>${escapeHtml(room.number)}</span>${room.archived ? '<span class="reservation-room-archived" title="Archiviert" aria-label="Archiviert"></span>' : ""}</span>`,
   }));
 }
 
@@ -79,7 +79,7 @@ function schedulerConfig(
     eventHeight: 56,
     eventTextWrappingEnabled: false,
     durationBarVisible: false,
-    rowHeaderWidth: 110,
+    rowHeaderWidth: 72,
     useEventBoxes: "Never",
     eventMoveHandling: "Disabled",
     eventResizeHandling: "Disabled",

@@ -1,0 +1,38 @@
+services:
+  db:
+    networks:
+      pms-services:
+        aliases:
+          - pms-database
+
+  app:
+    image: oven/bun:1.4.5
+    build: !reset null
+    working_dir: /app
+    command:
+      - sh
+      - -c
+      - bun install --frozen-lockfile && bun run db:migrate && bunx vite --host 0.0.0.0 --port 3000
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      - .:/app
+      - pms-dev-node-modules:/app/node_modules
+    ports:
+      - "${PMS_BIND_ADDRESS:-0.0.0.0}:${PMS_PORT:-3300}:3000"
+    networks:
+      pms-services:
+      caddy-services:
+        aliases:
+          - pms-app
+
+volumes:
+  pms-dev-node-modules:
+
+networks:
+  pms-services:
+    external: true
+    name: pms-services
+  caddy-services:
+    external: true
+    name: caddy-services

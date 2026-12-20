@@ -165,9 +165,10 @@
 .reservation-scheduler-today-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: #d64545; }
 
 .reservation-scheduler-card .scheduler_default_rowheader { border-color: var(--line); background: var(--surface); color: var(--ink); }
-.reservation-scheduler-card .scheduler_default_rowheader_inner { padding: 0 12px; border-color: var(--line); font-size: 14px; font-weight: 600; }
-.reservation-room-header { display: inline-flex; min-width: 0; align-items: center; gap: 4px; }
-.reservation-room-archived { color: var(--muted); font-size: 10px; font-weight: 400; }
+.reservation-scheduler-card .scheduler_default_rowheader_inner { padding: 0 8px; border-color: var(--line); font-size: 14px; font-weight: 600; }
+.reservation-room-header { display: inline-flex; max-width: 100%; min-width: 0; align-items: center; gap: 6px; }
+.reservation-room-header > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reservation-room-archived { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--muted); }
 .reservation-scheduler-card .scheduler_default_cell { border-color: var(--line-soft); background: var(--surface); }
 .reservation-scheduler-card .reservation-scheduler-weekend { background: var(--ground); }
 
