@@ -4,7 +4,7 @@ export type DayPilotDate = {
 
 export interface DayPilotSchedulerInstance {
   init(): void;
-  update(): void;
+  update(options?: Record<string, unknown>): void;
   clearSelection(): void;
   scrollTo(date: unknown): void;
   dispose?: () => void;

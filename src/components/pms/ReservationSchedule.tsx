@@ -148,7 +148,15 @@ export function ReservationSchedule({
 }) {
   const container = useRef<HTMLDivElement>(null);
   const scheduler = useRef<DayPilotSchedulerInstance | null>(null);
+  const latestData = useRef(data);
+  const latestScrollDays = useRef(scrollDays);
+  const handlers = useRef({ onEvent, onSelect, onRoom });
   const [error, setError] = useState<string | null>(null);
+  latestData.current = data;
+  latestScrollDays.current = scrollDays;
+  handlers.current = { onEvent, onSelect, onRoom };
+
+  const roomVersion = data.rooms.map((room) => `${room.id}:${room.number}:${room.archived}`).join("|");
 
   useEffect(() => {
     let active = true;
@@ -162,18 +170,18 @@ export function ReservationSchedule({
           container.current,
           schedulerConfig(
             DayPilot,
-            data,
-            onEvent,
+            latestData.current,
+            (reservationId) => handlers.current.onEvent(reservationId),
             (selection) => {
-              onSelect(selection);
+              handlers.current.onSelect(selection);
               instance.clearSelection();
             },
-            onRoom,
+            (roomId) => handlers.current.onRoom(roomId),
           ),
         );
         scheduler.current = instance;
         instance.init();
-        instance.scrollTo(scheduleScrollDate(DayPilot.Date.today().toString("yyyy-MM-dd"), scrollDays));
+        instance.scrollTo(scheduleScrollDate(DayPilot.Date.today().toString("yyyy-MM-dd"), latestScrollDays.current));
       })
       .catch(() => active && setError("Der grafische Belegungsplan konnte nicht geladen werden."));
     return () => {
@@ -182,7 +190,25 @@ export function ReservationSchedule({
       scheduler.current = null;
       container.current?.replaceChildren();
     };
-  }, [data, onEvent, onRoom, onSelect, scrollDays]);
+  }, []);
+
+  useEffect(() => {
+    scheduler.current?.update({ events: dayPilotEvents(data.events) });
+  }, [data.events]);
+
+  useEffect(() => {
+    scheduler.current?.update({
+      startDate: data.startDate,
+      days: data.days,
+      resources: dayPilotResources(data.rooms),
+    });
+  }, [data.startDate, data.days, roomVersion]);
+
+  useEffect(() => {
+    void loadDayPilot().then((DayPilot) => {
+      scheduler.current?.scrollTo(scheduleScrollDate(DayPilot.Date.today().toString("yyyy-MM-dd"), scrollDays));
+    });
+  }, [scrollDays]);
 
   return (
     <>

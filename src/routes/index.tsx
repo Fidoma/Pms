@@ -62,7 +62,13 @@ export const Route = createFileRoute("/")({
     ]);
     return { schedule, options, reservations, rooms, invoices, tourism, tourismPeriod, integration, currentDay };
   },
-  head: () => ({ meta: [{ title: "Belegungsplan · PMS" }], links: [{ rel: "stylesheet", href: styles }] }),
+  head: () => ({
+    meta: [{ title: "Belegungsplan · PMS" }],
+    links: [
+      { rel: "stylesheet", href: styles },
+      { rel: "preload", href: "/vendor/daypilot/daypilot-all.min.js", as: "script" },
+    ],
+  }),
   errorComponent: PmsLoadError,
   component: SchedulePage,
 });
