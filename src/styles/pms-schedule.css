@@ -1,7 +1,10 @@
 .schedule-intro { margin: 0; max-width: 840px; }
 .schedule-toolbar { position: relative; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .schedule-toolbar-actions { display: flex; align-items: center; gap: 8px; }
-.schedule-toolbar-actions .btn, .schedule-settings { display: inline-flex; width: 34px; min-width: 34px; min-height: 34px; align-items: center; justify-content: center; padding: 8px; }
+.schedule-toolbar-actions .btn, .schedule-settings, .schedule-zoom .btn { display: inline-flex; width: 34px; min-width: 34px; min-height: 34px; align-items: center; justify-content: center; padding: 8px; }
+.schedule-toolbar-view, .schedule-zoom { display: flex; align-items: center; gap: 6px; }
+.schedule-zoom { padding-left: 6px; border-left: 1px solid var(--line); }
+.schedule-zoom output { min-width: 42px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; text-align: center; }
 .schedule-search { position: relative; width: min(360px, 100%); min-width: 240px; margin-left: auto; }
 .schedule-search > svg { position: absolute; z-index: 1; top: 50%; left: 11px; color: var(--muted); pointer-events: none; transform: translateY(-50%); }
 .schedule-search input { width: 100%; min-height: 34px; padding-left: 36px; }
@@ -157,15 +160,15 @@
 .reservation-scheduler-card .scheduler_default_corner,
 .reservation-scheduler-card .scheduler_default_timeheadergroup,
 .reservation-scheduler-card .scheduler_default_timeheadercol { border-color: var(--line); background: var(--ground); color: var(--ink-2); }
-.reservation-scheduler-card .scheduler_default_timeheadergroup_inner { padding: 8px 12px; font-size: 12px; font-weight: 600; letter-spacing: 0.025em; text-transform: uppercase; }
-.reservation-scheduler-card .scheduler_default_timeheadercol_inner { padding: 8px; font-size: 12px; font-weight: 500; }
+.reservation-scheduler-card .scheduler_default_timeheadergroup_inner { padding: calc(8px * var(--schedule-zoom, 1)) calc(12px * var(--schedule-zoom, 1)); font-size: clamp(9px, calc(12px * var(--schedule-zoom, 1)), 17px); font-weight: 600; letter-spacing: 0.025em; text-transform: uppercase; }
+.reservation-scheduler-card .scheduler_default_timeheadercol_inner { padding: calc(8px * var(--schedule-zoom, 1)); font-size: clamp(9px, calc(12px * var(--schedule-zoom, 1)), 17px); font-weight: 500; }
 .reservation-scheduler-card .reservation-scheduler-today-header,
 .reservation-scheduler-card .reservation-scheduler-today-header .scheduler_default_timeheadercol_inner { background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
 .reservation-scheduler-today-label { display: inline-flex; align-items: center; gap: 4px; }
 .reservation-scheduler-today-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: #d64545; }
 
 .reservation-scheduler-card .scheduler_default_rowheader { border-color: var(--line); background: var(--surface); color: var(--ink); }
-.reservation-scheduler-card .scheduler_default_rowheader_inner { padding: 0 8px; border-color: var(--line); font-size: 14px; font-weight: 600; }
+.reservation-scheduler-card .scheduler_default_rowheader_inner { padding: 0 calc(8px * var(--schedule-zoom, 1)); border-color: var(--line); font-size: clamp(10px, calc(14px * var(--schedule-zoom, 1)), 19px); font-weight: 600; }
 .reservation-room-header { display: inline-flex; max-width: 100%; min-width: 0; align-items: center; gap: 6px; }
 .reservation-room-header > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reservation-room-archived { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--muted); }
@@ -173,15 +176,15 @@
 .reservation-scheduler-card .reservation-scheduler-weekend { background: var(--ground); }
 
 .reservation-scheduler-card .scheduler_default_event { border-radius: 8px; }
-.reservation-scheduler-card .scheduler_default_event_inner { padding: 8px 12px; border: 0; border-left: 4px solid var(--line-strong); border-radius: 8px; background: var(--accent-tint); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); transition: box-shadow 0.15s ease, transform 0.15s ease; }
+.reservation-scheduler-card .scheduler_default_event_inner { padding: calc(8px * var(--schedule-zoom, 1)) calc(12px * var(--schedule-zoom, 1)); border: 0; border-left: 4px solid var(--line-strong); border-radius: 8px; background: var(--accent-tint); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); transition: box-shadow 0.15s ease, transform 0.15s ease; }
 .reservation-scheduler-card .reservation-event-confirmed .scheduler_default_event_inner { border-left-color: #22a06b; }
 .reservation-scheduler-card .reservation-event-canceled .scheduler_default_event_inner { border-left-color: #d64545; background: var(--danger-soft); color: var(--danger-ink); }
 .reservation-scheduler-card .scheduler_default_event_inner:hover { box-shadow: 0 4px 10px rgb(0 0 0 / 0.14); transform: translateY(-1px); }
 .reservation-event-content { display: flex; min-width: 0; flex-direction: column; gap: 4px; line-height: 1.2; }
 .reservation-event-content strong,
 .reservation-event-content span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.reservation-event-content strong { font-size: 13px; }
-.reservation-event-content span { color: var(--muted); font-size: 11px; }
+.reservation-event-content strong { font-size: clamp(9px, calc(13px * var(--schedule-zoom, 1)), 18px); }
+.reservation-event-content span { color: var(--muted); font-size: clamp(8px, calc(11px * var(--schedule-zoom, 1)), 15px); }
 .reservation-billing-stripe-open { background-color: #94a3b8; }
 .reservation-billing-stripe-paid { background-color: #22a06b; }
 
@@ -325,7 +328,7 @@
   .schedule-toolbar { align-items: stretch; flex-direction: column; }
   .schedule-toolbar-actions { width: 100%; }
   .schedule-search { width: 100%; min-width: 0; margin-left: 0; }
-  .schedule-settings { align-self: flex-end; }
+  .schedule-toolbar-view { align-self: flex-end; }
   .reservation-scheduler-card { border-radius: 8px; }
   .schedule-legend { gap: 8px 12px; }
   .room-status-columns { grid-template-columns: 1fr; }

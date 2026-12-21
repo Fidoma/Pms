@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { addDays } from "../../lib/money.ts";
 import type { ReservationScheduleData, ScheduleEvent, ScheduleRoom } from "../../server/pms/index.ts";
 import { loadDayPilot, type DayPilotApi, type DayPilotSchedulerInstance } from "./daypilot-loader.ts";
@@ -21,6 +21,15 @@ export function selectedScheduleRange(roomId: string, startDate: string, exclusi
 }
 
 export const scheduleScrollDate = (today: string, scrollDays: number) => addDays(today, scrollDays);
+
+export function scheduleZoomDimensions(zoom: number) {
+  const factor = zoom / 100;
+  return {
+    cellWidth: Math.round(90 * factor),
+    eventHeight: Math.round(56 * factor),
+    rowHeaderWidth: Math.round(72 * factor),
+  };
+}
 
 function escapeHtml(value: unknown): string {
   return String(value ?? "")
@@ -61,7 +70,9 @@ function schedulerConfig(
   onEvent: (reservationId: string) => void,
   onSelect: (selection: ScheduleSelection) => void,
   onRoom: (roomId: string) => void,
+  zoom: number,
 ): Record<string, unknown> {
+  const dimensions = scheduleZoomDimensions(zoom);
   return {
     locale: "de-de",
     startDate: data.startDate,
@@ -69,17 +80,17 @@ function schedulerConfig(
     scale: "Day",
     cornerHtml: "",
     cellWidthSpec: "Fixed",
-    cellWidth: 90,
+    cellWidth: dimensions.cellWidth,
     timeHeaders: [
       { groupBy: "Month", format: "MMMM yyyy" },
       { groupBy: "Day", format: "ddd d" },
     ],
     resources: dayPilotResources(data.rooms),
     events: dayPilotEvents(data.events),
-    eventHeight: 56,
+    eventHeight: dimensions.eventHeight,
     eventTextWrappingEnabled: false,
     durationBarVisible: false,
-    rowHeaderWidth: 72,
+    rowHeaderWidth: dimensions.rowHeaderWidth,
     useEventBoxes: "Never",
     eventMoveHandling: "Disabled",
     eventResizeHandling: "Disabled",
@@ -139,21 +150,25 @@ export function ReservationSchedule({
   onSelect,
   onRoom,
   scrollDays,
+  zoom,
 }: {
   data: ReservationScheduleData;
   onEvent: (reservationId: string) => void;
   onSelect: (selection: ScheduleSelection) => void;
   onRoom: (roomId: string) => void;
   scrollDays: number;
+  zoom: number;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const scheduler = useRef<DayPilotSchedulerInstance | null>(null);
   const latestData = useRef(data);
   const latestScrollDays = useRef(scrollDays);
+  const latestZoom = useRef(zoom);
   const handlers = useRef({ onEvent, onSelect, onRoom });
   const [error, setError] = useState<string | null>(null);
   latestData.current = data;
   latestScrollDays.current = scrollDays;
+  latestZoom.current = zoom;
   handlers.current = { onEvent, onSelect, onRoom };
 
   const roomVersion = data.rooms.map((room) => `${room.id}:${room.number}:${room.archived}`).join("|");
@@ -177,6 +192,7 @@ export function ReservationSchedule({
               instance.clearSelection();
             },
             (roomId) => handlers.current.onRoom(roomId),
+            latestZoom.current,
           ),
         );
         scheduler.current = instance;
@@ -210,6 +226,12 @@ export function ReservationSchedule({
     });
   }, [scrollDays]);
 
+  useEffect(() => {
+    scheduler.current?.update(scheduleZoomDimensions(zoom));
+  }, [zoom]);
+
+  const zoomStyle = { "--schedule-zoom": zoom / 100 } as CSSProperties;
+
   return (
     <>
       {error && (
@@ -217,7 +239,7 @@ export function ReservationSchedule({
           {error}
         </div>
       )}
-      <div className="reservation-scheduler-card">
+      <div className="reservation-scheduler-card" style={zoomStyle}>
         <div ref={container} aria-label="Belegungsplan" />
       </div>
     </>

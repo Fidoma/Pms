@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayPilotEvents, dayPilotResources, scheduleScrollDate, selectedScheduleRange } from "./ReservationSchedule.tsx";
+import { dayPilotEvents, dayPilotResources, scheduleScrollDate, scheduleZoomDimensions, selectedScheduleRange } from "./ReservationSchedule.tsx";
 
 describe("DayPilot-Mapping", () => {
   it("bildet Zimmer und archivierte Kennzeichnung ab und escaped fremde Texte", () => {
@@ -62,5 +62,11 @@ describe("DayPilot-Mapping", () => {
     expect(scheduleScrollDate("2026-12-20", 0)).toBe("2026-12-20");
     expect(scheduleScrollDate("2026-12-20", 10)).toBe("2026-12-30");
     expect(scheduleScrollDate("2026-12-20", -10)).toBe("2026-12-10");
+  });
+
+  it("skaliert die Abmessungen ausschließlich für den Belegungsplan", () => {
+    expect(scheduleZoomDimensions(100)).toEqual({ cellWidth: 90, eventHeight: 56, rowHeaderWidth: 72 });
+    expect(scheduleZoomDimensions(60)).toEqual({ cellWidth: 54, eventHeight: 34, rowHeaderWidth: 43 });
+    expect(scheduleZoomDimensions(140)).toEqual({ cellWidth: 126, eventHeight: 78, rowHeaderWidth: 101 });
   });
 });

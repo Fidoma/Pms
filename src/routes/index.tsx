@@ -1,6 +1,6 @@
 import { createFileRoute, redirect, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { NoticeBanner } from "../components/NoticeBanner.tsx";
@@ -38,6 +38,8 @@ import { authClient } from "../lib/auth-client.ts";
 const searchSchema = z.object({ start: z.string().optional(), end: z.string().optional(), reservation: z.uuid().optional() });
 const berlinDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date());
 const roomNumberCollator = new Intl.Collator("de", { numeric: true, sensitivity: "base" });
+const scheduleZoomLevels = [60, 75, 90, 100, 115, 130, 140] as const;
+const scheduleZoomStorageKey = "pms.scheduleZoom";
 export const Route = createFileRoute("/")({
   beforeLoad: async () => {
     const state = await getAuthState();
@@ -119,6 +121,18 @@ function SchedulePage() {
   const [viewingInvoice, setViewingInvoice] = useState<Invoice | null>(null);
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState<Notice>(null);
+  const [scheduleZoom, setScheduleZoom] = useState<number>(100);
+  useEffect(() => {
+    const saved = Number(window.localStorage.getItem(scheduleZoomStorageKey));
+    if (scheduleZoomLevels.some((level) => level === saved)) setScheduleZoom(saved);
+  }, []);
+  const changeScheduleZoom = (direction: -1 | 1) => {
+    const currentIndex = scheduleZoomLevels.findIndex((level) => level === scheduleZoom);
+    const nextIndex = Math.max(0, Math.min(scheduleZoomLevels.length - 1, currentIndex + direction));
+    const next = scheduleZoomLevels[nextIndex] ?? 100;
+    setScheduleZoom(next);
+    window.localStorage.setItem(scheduleZoomStorageKey, String(next));
+  };
   const selectedReservation = reservations.find((reservation) => reservation.id === selectedReservationId) ?? null;
   const selectedInvoice = selectedReservation?.invoiceId ? invoices.find((invoice) => invoice.id === selectedReservation.invoiceId) : undefined;
   const selectedRoom = allRooms.find((room) => room.id === selectedRoomId) ?? null;
@@ -229,6 +243,11 @@ function SchedulePage() {
         onHotelStatistics={() => setShowingHotelStatistics(true)}
         onTourismStatistics={() => setShowingTourismStatistics(true)}
         onTerminalPayments={() => setShowingTerminalPayments(true)}
+        scheduleZoom={scheduleZoom}
+        onScheduleZoomOut={() => changeScheduleZoom(-1)}
+        onScheduleZoomIn={() => changeScheduleZoom(1)}
+        canScheduleZoomOut={scheduleZoom > scheduleZoomLevels[0]}
+        canScheduleZoomIn={scheduleZoom < scheduleZoomLevels.at(-1)!}
         habenUrl={integration.habenUrl}
         onLogout={integration.authenticationEnabled ? async () => {
           await authClient.signOut();
@@ -248,6 +267,7 @@ function SchedulePage() {
         <ReservationSchedule
           data={schedule}
           scrollDays={options.scrollDays}
+          zoom={scheduleZoom}
           onEvent={openReservation}
           onSelect={selectRange}
           onRoom={openRoom}

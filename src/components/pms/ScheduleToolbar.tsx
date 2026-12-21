@@ -19,6 +19,11 @@ export function ScheduleToolbar({
   onHotelStatistics,
   onTourismStatistics,
   onTerminalPayments,
+  scheduleZoom,
+  onScheduleZoomOut,
+  onScheduleZoomIn,
+  canScheduleZoomOut,
+  canScheduleZoomIn,
   habenUrl,
   onLogout,
 }: {
@@ -32,6 +37,11 @@ export function ScheduleToolbar({
   onHotelStatistics: () => void;
   onTourismStatistics: () => void;
   onTerminalPayments: () => void;
+  scheduleZoom: number;
+  onScheduleZoomOut: () => void;
+  onScheduleZoomIn: () => void;
+  canScheduleZoomOut: boolean;
+  canScheduleZoomIn: boolean;
   habenUrl: string;
   onLogout?: () => void | Promise<void>;
 }) {
@@ -111,9 +121,20 @@ export function ScheduleToolbar({
           </div>
         )}
       </div>
-      <button type="button" className="btn schedule-settings" aria-label="Einstellungen" title="PMS-Einstellungen" onClick={onSettings}>
-        <Icon name="settings" size={17} />
-      </button>
+      <div className="schedule-toolbar-view">
+        <button type="button" className="btn schedule-settings" aria-label="Einstellungen" title="PMS-Einstellungen" onClick={onSettings}>
+          <Icon name="settings" size={17} />
+        </button>
+        <div className="schedule-zoom" role="group" aria-label="Belegungsplan zoomen">
+          <button type="button" className="btn" aria-label="Belegungsplan verkleinern" title="Verkleinern" disabled={!canScheduleZoomOut} onClick={onScheduleZoomOut}>
+            <Icon name="minus" size={16} />
+          </button>
+          <output aria-live="polite" title="Aktueller Zoom">{scheduleZoom}%</output>
+          <button type="button" className="btn" aria-label="Belegungsplan vergrößern" title="Vergrößern" disabled={!canScheduleZoomIn} onClick={onScheduleZoomIn}>
+            <Icon name="plus" size={16} />
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
