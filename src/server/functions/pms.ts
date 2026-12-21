@@ -16,6 +16,7 @@ import {
   listReservations,
   listPmsInvoices,
   listRooms,
+  markDepartingRoomsDirty,
   payInvoiceCash,
   reservationSchedule,
   reservationFormOptions,
@@ -164,7 +165,10 @@ export const createPmsReservationInvoice = createServerFn({ method: "POST" })
 
 export const getRooms = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(() => listRooms({ archived: true }));
+  .handler(async () => {
+    await markDepartingRoomsDirty(today());
+    return listRooms({ archived: true });
+  });
 
 export const getRoomStatistics = createServerFn({ method: "GET" })
   .middleware([authMiddleware])

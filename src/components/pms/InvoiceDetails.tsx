@@ -224,14 +224,9 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
       <NoticeBanner notice={action.notice} />
       <div className="actions">
         {!draft && (
-          <>
-            <a className="btn btn-primary" href={`/api/v1/invoices/${encodeURIComponent(currentInvoice.id)}/pdf`} target="_blank" rel="noreferrer">
-              PDF anzeigen
-            </a>
-            <a className="btn" href={`/api/v1/invoices/${encodeURIComponent(currentInvoice.id)}/pdf?download=1`}>
-              PDF herunterladen
-            </a>
-          </>
+          <a className="btn btn-primary" href={`/api/v1/invoices/${encodeURIComponent(currentInvoice.id)}/pdf`} target="_blank" rel="noreferrer">
+            PDF anzeigen
+          </a>
         )}
         {payable && (!attempt || retryable) && (
           <button type="button" className="btn btn-primary" disabled={action.busy || !paymentReady} onClick={() => setChoosingPayment(true)}>

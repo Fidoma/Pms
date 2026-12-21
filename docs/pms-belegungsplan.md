@@ -84,7 +84,10 @@ und künftig geplante Nächte werden getrennt ausgewiesen.
 
 Unterhalb des Plans zeigt der **Zimmerstatus** links saubere Zimmer und rechts
 Zimmer, die zu reinigen sind. Ein Klick verschiebt das Zimmer direkt in die jeweils
-andere Gruppe.
+andere Gruppe. Beim Laden des Belegungsplans werden Zimmer mit einer nicht
+stornierten Abreise am heutigen Tag automatisch als zu reinigen markiert. Wird ein
+solches Zimmer noch am Abreisetag als sauber markiert, setzt ein erneutes Laden des
+Belegungsplans den Status wieder auf zu reinigen.
 
 ## Hotelstatistik
 

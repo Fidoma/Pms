@@ -1,5 +1,6 @@
-import { asc, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
+import { dirtyRoomIdsForDepartures } from "../../lib/room-cleaning.ts";
 import { withActor } from "../actor.ts";
 import { db, schema } from "./database.ts";
 import { isUniqueViolation, UserError } from "../errors.ts";
@@ -136,4 +137,23 @@ export async function setRoomCleaningStatus(actor: string, id: string, status: "
     return rows;
   });
   if (!row) throw new RoomError("Zimmer nicht gefunden.");
+}
+
+/** Markiert beim Laden des Belegungsplans Zimmer mit heutiger, nicht stornierter Abreise als ungereinigt. */
+export async function markDepartingRoomsDirty(today: string): Promise<void> {
+  const departures = await db
+    .select({
+      roomId: schema.pmsReservationItems.roomId,
+      reservationStatus: schema.pmsReservations.status,
+    })
+    .from(schema.pmsReservationItems)
+    .innerJoin(schema.pmsReservations, eq(schema.pmsReservationItems.reservationId, schema.pmsReservations.id))
+    .where(eq(schema.pmsReservationItems.departureDate, today));
+  const roomIds = dirtyRoomIdsForDepartures(departures);
+  if (roomIds.length === 0) return;
+
+  await db
+    .update(schema.pmsRooms)
+    .set({ cleaningStatus: "dirty", updatedAt: new Date() })
+    .where(and(eq(schema.pmsRooms.cleaningStatus, "clean"), inArray(schema.pmsRooms.id, roomIds)));
 }

@@ -10,6 +10,7 @@ export {
 export {
   createRoom,
   listRooms,
+  markDepartingRoomsDirty,
   RoomError,
   roomInputSchema,
   setRoomArchived,
