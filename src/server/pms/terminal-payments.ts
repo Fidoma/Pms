@@ -1,7 +1,6 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { finalizeHabenInvoice, getHabenContact, getHabenInvoice, markHabenInvoicePaid } from "../haben-api.ts";
 import { db, schema } from "../db.ts";
-import { env } from "../env.ts";
 import { UserError } from "../errors.ts";
 import {
   getTerminalPaymentStatus,
@@ -126,7 +125,7 @@ export async function terminalPaymentState(invoiceId: string): Promise<{
   };
 }
 
-async function createAttempt(userId: string, invoice: Awaited<ReturnType<typeof getHabenInvoice>>) {
+async function createAttempt(invoice: Awaited<ReturnType<typeof getHabenInvoice>>) {
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('pms:zvt-terminal'))`);
     const [active] = await tx
@@ -150,7 +149,6 @@ async function createAttempt(userId: string, invoice: Awaited<ReturnType<typeof 
     const [attempt] = await tx
       .insert(schema.pmsTerminalPaymentAttempts)
       .values({
-        userId: env().AUTH_ENABLED ? userId : null,
         invoiceId: invoice.id,
         invoiceNumber: reference,
         customer: invoice.customer,
@@ -235,7 +233,7 @@ async function applyResult(attempt: Attempt, result: TerminalResult): Promise<At
   return updated!;
 }
 
-export async function startInvoiceTerminalPayment(userId: string, invoiceId: string) {
+export async function startInvoiceTerminalPayment(invoiceId: string) {
   if (!terminalConfigured()) throw new UserError("Das Kartenterminal ist nicht vollständig konfiguriert.");
   const health = await terminalHealth();
   if (!health.available) throw new UserError(health.message ?? "Das Kartenterminal ist nicht bereit.");
@@ -244,7 +242,7 @@ export async function startInvoiceTerminalPayment(userId: string, invoiceId: str
     throw new UserError("Im PMS können ausschließlich Rechnungsentwürfe am Kartenterminal bezahlt werden.");
   }
   await assertTerminalPaymentReady(invoice.id);
-  const attempt = await createAttempt(userId, invoice);
+  const attempt = await createAttempt(invoice);
   const result = await startTerminalPayment({ id: attempt.id, amount: attempt.amount, reference: attempt.invoiceNumber });
   return attemptOut(await applyAndSettle(attempt, result));
 }

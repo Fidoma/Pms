@@ -30,25 +30,20 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgres://pms:${PMS_DB_PASSWORD:-pms}@pms-database:5432/pms
-      AUTH_ENABLED: ${AUTH_ENABLED:-true}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
-      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3300}
-      BETTER_AUTH_TRUSTED_ORIGINS: ${BETTER_AUTH_TRUSTED_ORIGINS:-http://localhost:3300}
-      PMS_SETUP_CODE: ${PMS_SETUP_CODE}
       PMS_INTEGRATION_TOKEN: ${PMS_INTEGRATION_TOKEN}
       HABEN_API_URL: ${HABEN_API_URL:-http://haben-preview-app-1:3200/api/v1}
       HABEN_API_HOST: ${HABEN_API_HOST:-}
       HABEN_API_TOKEN: ${HABEN_API_TOKEN}
       HABEN_WEB_URL: ${HABEN_WEB_URL:-http://localhost:3200}
+      PMS_PUBLIC_URL: ${PMS_PUBLIC_URL:-http://localhost:3300}
+      REPULL_API_KEY: ${REPULL_API_KEY:-}
+      REPULL_WEBHOOK_SECRET: ${REPULL_WEBHOOK_SECRET:-}
+      REPULL_HOTEL_ID: ${REPULL_HOTEL_ID:-}
+      REPULL_ADMIN_TOKEN: ${REPULL_ADMIN_TOKEN:-}
       ZVT_GATEWAY_URL: ${ZVT_GATEWAY_URL:-}
       ZVT_GATEWAY_TOKEN: ${ZVT_GATEWAY_TOKEN:-}
       ZVT_GATEWAY_TIMEOUT_MS: ${ZVT_GATEWAY_TIMEOUT_MS:-130000}
       ZVT_STATUS_TIMEOUT_MS: ${ZVT_STATUS_TIMEOUT_MS:-10000}
-      OIDC_ONLY: ${OIDC_ONLY:-false}
-      OIDC_DISCOVERY_URL: ${OIDC_DISCOVERY_URL:-}
-      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
-      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
-      OIDC_DISPLAY_NAME: ${OIDC_DISPLAY_NAME:-Pocket ID}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:
@@ -56,7 +51,6 @@ services:
       haben-api:
         aliases:
           - pms-app
-      pocket-id:
 
 volumes:
   pms-db:
@@ -65,6 +59,3 @@ networks:
   haben-api:
     external: true
     name: ${HABEN_DOCKER_NETWORK:-haben-preview_default}
-  pocket-id:
-    external: true
-    name: pocket-id-local_default

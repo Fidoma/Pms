@@ -1,6 +1,31 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
+export const repullConfig = pgTable("repull_config", {
+  hotel: text("hotel").primaryKey(),
+  mapping: jsonb("mapping").$type<Record<string, string>>().notNull().default({}),
+  verified: text("verified"),
+  enabledFor: text("enabled_for"),
+  lastSuccess: timestamp("last_success", { withTimezone: true }),
+  importError: boolean("import_error").notNull().default(false),
+});
+
+export const repullEvents = pgTable("repull_events", {
+  eventId: text("event_id").primaryKey(),
+  hotel: text("hotel").notNull(),
+  kind: text("kind").notNull(),
+  remoteId: text("remote_id").notNull(),
+  received: timestamp("received", { withTimezone: true }).defaultNow().notNull(),
+  due: timestamp("due", { withTimezone: true }).defaultNow(),
+  attempts: integer("attempts").notNull().default(0),
+  error: text("error"),
+  version: timestamp("version", { withTimezone: true }),
+  contact: uuid("contact"),
+}, (table) => [
+  index("repull_due").on(table.hotel, table.due),
+  index("repull_booking").on(table.hotel, table.remoteId, table.version),
+]);
+
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),

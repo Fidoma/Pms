@@ -4,10 +4,6 @@ COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 COPY . .
 RUN DATABASE_URL=postgres://build:build@localhost:5432/build \
-    AUTH_ENABLED=false \
-    BETTER_AUTH_SECRET=build-only-secret-with-at-least-32-characters \
-    BETTER_AUTH_URL=http://localhost:3300 \
-    PMS_SETUP_CODE=build-only \
     HABEN_API_URL=http://localhost:3200/api/v1 \
     HABEN_API_TOKEN=hb_build_only \
     HABEN_WEB_URL=http://localhost:3200 \

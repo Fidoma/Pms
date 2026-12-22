@@ -1,4 +1,5 @@
-import { createFileRoute, redirect, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
+import { repullAlerts } from "../server/functions/repull.ts";
+import { createFileRoute, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
@@ -33,27 +34,20 @@ import {
   updateRoomCleaningStatus,
 } from "../server/functions/pms.ts";
 import styles from "../styles/pms-schedule.css?url";
-import { getAuthState, getIntegrationConfig } from "../server/functions/auth.ts";
-import { authClient } from "../lib/auth-client.ts";
+import { getIntegrationConfig } from "../server/functions/pms.ts";
 const searchSchema = z.object({ start: z.string().optional(), end: z.string().optional(), reservation: z.uuid().optional() });
 const berlinDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date());
 const roomNumberCollator = new Intl.Collator("de", { numeric: true, sensitivity: "base" });
 const scheduleZoomLevels = [60, 75, 90, 100, 115, 130, 140] as const;
 const scheduleZoomStorageKey = "pms.scheduleZoom";
 export const Route = createFileRoute("/")({
-  beforeLoad: async () => {
-    const state = await getAuthState();
-    if (!state.initialized) throw redirect({ to: "/setup" });
-    if (!state.user) throw redirect({ to: "/login" });
-    return { user: state.user };
-  },
   validateSearch: searchSchema,
   loaderDeps: ({ search }) => search,
   loader: async ({ deps }) => {
     const now = new Date();
     const currentDay = berlinDay();
     const tourismPeriod = { year: now.getFullYear(), month: now.getMonth() + 1 };
-    const [schedule, options, reservations, rooms, invoices, tourism, integration] = await Promise.all([
+    const [schedule, options, reservations, rooms, invoices, tourism, integration, alerts] = await Promise.all([
       getReservationSchedule({ data: { start: deps.start, end: deps.end } }),
       getReservationFormOptions(),
       getReservations(),
@@ -61,8 +55,9 @@ export const Route = createFileRoute("/")({
       getPmsInvoices(),
       getPmsTourismReport({ data: tourismPeriod }),
       getIntegrationConfig(),
+      repullAlerts(),
     ]);
-    return { schedule, options, reservations, rooms, invoices, tourism, tourismPeriod, integration, currentDay };
+    return { schedule, options, reservations, rooms, invoices, tourism, tourismPeriod, integration, alerts, currentDay };
   },
   head: () => ({
     meta: [{ title: "Belegungsplan · PMS" }],
@@ -94,7 +89,7 @@ function PmsLoadError({ error, reset }: ErrorComponentProps) {
 type Reservation = Awaited<ReturnType<typeof getReservations>>[number];
 type Invoice = Awaited<ReturnType<typeof getPmsInvoiceDetails>>;
 function SchedulePage() {
-  const { schedule, options, reservations, rooms: allRooms, invoices, tourism, tourismPeriod, integration, currentDay } = Route.useLoaderData();
+  const { schedule, options, reservations, rooms: allRooms, invoices, tourism, tourismPeriod, integration, alerts, currentDay } = Route.useLoaderData();
   const search = Route.useSearch();
   const router = useRouter();
   const cancel = useServerFn(cancelPmsReservation);
@@ -249,12 +244,11 @@ function SchedulePage() {
         canScheduleZoomOut={scheduleZoom > scheduleZoomLevels[0]}
         canScheduleZoomIn={scheduleZoom < scheduleZoomLevels.at(-1)!}
         habenUrl={integration.habenUrl}
-        onLogout={integration.authenticationEnabled ? async () => {
-          await authClient.signOut();
-          await router.navigate({ to: "/login" });
-        } : undefined}
       />
       <NoticeBanner notice={notice} />
+      {alerts > 0 && <div role="alert" className="banner banner-danger">Booking.com · {alerts} Synchronisierungsfehler. Verfügbarkeit prüfen.
+        <button className="btn" type="button" onClick={() => setShowingSettings(true)}>Einstellungen öffnen</button>
+      </div>}
       {schedule.rooms.length === 0 ? (
         <section className="card schedule-empty">
           <h2>Noch keine Zimmer</h2>

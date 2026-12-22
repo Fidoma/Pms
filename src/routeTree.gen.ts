@@ -10,11 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as SetupRouteImport } from './routes/setup'
 import { Route as TerminalzahlungenRouteImport } from './routes/terminalzahlungen'
-import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiV1ReservationImportsRouteImport } from './routes/api/v1/reservation-imports'
+import { Route as ApiWebhooksRepullRouteImport } from './routes/api/webhooks/repull'
 import { Route as ApiV1InvoicesInvoiceIdPdfRouteImport } from './routes/api/v1/invoices/$invoiceId/pdf'
 
 const IndexRoute = IndexRouteImport.update({
@@ -22,29 +20,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SetupRoute = SetupRouteImport.update({
-  id: '/setup',
-  path: '/setup',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const TerminalzahlungenRoute = TerminalzahlungenRouteImport.update({
   id: '/terminalzahlungen',
   path: '/terminalzahlungen',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
-  id: '/api/auth/$',
-  path: '/api/auth/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiV1ReservationImportsRoute = ApiV1ReservationImportsRouteImport.update({
   id: '/api/v1/reservation-imports',
   path: '/api/v1/reservation-imports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWebhooksRepullRoute = ApiWebhooksRepullRouteImport.update({
+  id: '/api/webhooks/repull',
+  path: '/api/webhooks/repull',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1InvoicesInvoiceIdPdfRoute =
@@ -56,69 +44,55 @@ const ApiV1InvoicesInvoiceIdPdfRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/login': typeof LoginRoute
-  '/setup': typeof SetupRoute
   '/terminalzahlungen': typeof TerminalzahlungenRoute
-  '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/reservation-imports': typeof ApiV1ReservationImportsRoute
+  '/api/webhooks/repull': typeof ApiWebhooksRepullRoute
   '/api/v1/invoices/$invoiceId/pdf': typeof ApiV1InvoicesInvoiceIdPdfRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/login': typeof LoginRoute
-  '/setup': typeof SetupRoute
   '/terminalzahlungen': typeof TerminalzahlungenRoute
-  '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/reservation-imports': typeof ApiV1ReservationImportsRoute
+  '/api/webhooks/repull': typeof ApiWebhooksRepullRoute
   '/api/v1/invoices/$invoiceId/pdf': typeof ApiV1InvoicesInvoiceIdPdfRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/login': typeof LoginRoute
-  '/setup': typeof SetupRoute
   '/terminalzahlungen': typeof TerminalzahlungenRoute
-  '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/v1/reservation-imports': typeof ApiV1ReservationImportsRoute
+  '/api/webhooks/repull': typeof ApiWebhooksRepullRoute
   '/api/v1/invoices/$invoiceId/pdf': typeof ApiV1InvoicesInvoiceIdPdfRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/login'
-    | '/setup'
     | '/terminalzahlungen'
-    | '/api/auth/$'
     | '/api/v1/reservation-imports'
+    | '/api/webhooks/repull'
     | '/api/v1/invoices/$invoiceId/pdf'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/login'
-    | '/setup'
     | '/terminalzahlungen'
-    | '/api/auth/$'
     | '/api/v1/reservation-imports'
+    | '/api/webhooks/repull'
     | '/api/v1/invoices/$invoiceId/pdf'
   id:
     | '__root__'
     | '/'
-    | '/login'
-    | '/setup'
     | '/terminalzahlungen'
-    | '/api/auth/$'
     | '/api/v1/reservation-imports'
+    | '/api/webhooks/repull'
     | '/api/v1/invoices/$invoiceId/pdf'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  LoginRoute: typeof LoginRoute
-  SetupRoute: typeof SetupRoute
   TerminalzahlungenRoute: typeof TerminalzahlungenRoute
-  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiV1ReservationImportsRoute: typeof ApiV1ReservationImportsRoute
+  ApiWebhooksRepullRoute: typeof ApiWebhooksRepullRoute
   ApiV1InvoicesInvoiceIdPdfRoute: typeof ApiV1InvoicesInvoiceIdPdfRoute
 }
 
@@ -131,20 +105,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/setup': {
-      id: '/setup'
-      path: '/setup'
-      fullPath: '/setup'
-      preLoaderRoute: typeof SetupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/terminalzahlungen': {
       id: '/terminalzahlungen'
       path: '/terminalzahlungen'
@@ -152,18 +112,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TerminalzahlungenRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/auth/$': {
-      id: '/api/auth/$'
-      path: '/api/auth/$'
-      fullPath: '/api/auth/$'
-      preLoaderRoute: typeof ApiAuthSplatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/v1/reservation-imports': {
       id: '/api/v1/reservation-imports'
       path: '/api/v1/reservation-imports'
       fullPath: '/api/v1/reservation-imports'
       preLoaderRoute: typeof ApiV1ReservationImportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/webhooks/repull': {
+      id: '/api/webhooks/repull'
+      path: '/api/webhooks/repull'
+      fullPath: '/api/webhooks/repull'
+      preLoaderRoute: typeof ApiWebhooksRepullRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/invoices/$invoiceId/pdf': {
@@ -178,11 +138,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  LoginRoute: LoginRoute,
-  SetupRoute: SetupRoute,
   TerminalzahlungenRoute: TerminalzahlungenRoute,
-  ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiV1ReservationImportsRoute: ApiV1ReservationImportsRoute,
+  ApiWebhooksRepullRoute: ApiWebhooksRepullRoute,
   ApiV1InvoicesInvoiceIdPdfRoute: ApiV1InvoicesInvoiceIdPdfRoute,
 }
 export const routeTree = rootRouteImport

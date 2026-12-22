@@ -6,9 +6,6 @@ let received: { accept: string | undefined; authorization: string | undefined; m
 
 beforeAll(async () => {
   process.env.DATABASE_URL = "postgres://pms:pms@localhost:5544/pms";
-  process.env.BETTER_AUTH_SECRET = "01234567890123456789012345678901";
-  process.env.BETTER_AUTH_URL = "http://localhost:3300";
-  process.env.PMS_SETUP_CODE = "12345678";
   process.env.HABEN_API_TOKEN = "hb_test_token";
   process.env.HABEN_WEB_URL = "http://localhost:3200";
   server = createServer((request, response) => {

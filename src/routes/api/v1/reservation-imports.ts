@@ -16,7 +16,7 @@ function authorized(request: Request): boolean {
 const jsonError = (message: string, status: number) => Response.json({ error: message }, { status });
 
 async function handle(request: Request, action: () => Promise<Response>) {
-  if (env().AUTH_ENABLED && !authorized(request)) return jsonError("Nicht autorisiert.", 401);
+  if (env().PMS_INTEGRATION_TOKEN && !authorized(request)) return jsonError("Nicht autorisiert.", 401);
   try {
     return await action();
   } catch (error) {

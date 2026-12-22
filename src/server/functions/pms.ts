@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
+import { env } from "../env.ts";
 import { z } from "zod";
-import { authMiddleware } from "../middleware.ts";
+
 import { updateHabenContactAddress } from "../haben-api.ts";
 import {
   cancelReservation,
@@ -52,7 +53,6 @@ const scheduleInputSchema = z.object({
 });
 
 export const getReservationSchedule = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
   .validator(scheduleInputSchema)
   .handler(async ({ data }) => {
     const currentDay = today();
@@ -63,30 +63,24 @@ export const getReservationSchedule = createServerFn({ method: "GET" })
   });
 
 export const getReservations = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
   .handler(() => listReservations());
 
 export const getPmsInvoices = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
   .handler(() => listPmsInvoices());
 
 export const getPmsInvoiceDetails = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid() }))
   .handler(({ data }) => getPmsInvoice(data.id));
 
 export const getPmsTerminalPaymentState = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
   .validator(z.object({ invoiceId: z.uuid() }))
   .handler(({ data }) => terminalPaymentState(data.invoiceId));
 
 export const getPmsTerminalPaymentReadiness = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
   .validator(z.object({ invoiceId: z.uuid() }))
   .handler(({ data }) => terminalPaymentReadiness(data.invoiceId));
 
 export const updatePmsInvoiceCustomerAddress = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
   .validator(z.object({
     contactId: z.uuid(),
     name: z.string().trim().min(1, "Der Name fehlt.").max(200),
@@ -102,88 +96,73 @@ export const updatePmsInvoiceCustomerAddress = createServerFn({ method: "POST" }
   });
 
 export const startPmsTerminalPayment = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
   .validator(z.object({ invoiceId: z.uuid() }))
-  .handler(({ data, context }) => startInvoiceTerminalPayment(context.user.id, data.invoiceId));
+  .handler(({ data }) => startInvoiceTerminalPayment(data.invoiceId));
 
 export const payPmsInvoiceCash = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
   .validator(z.object({ invoiceId: z.uuid(), amount: z.number().int().positive() }))
   .handler(({ data }) => payInvoiceCash(data.invoiceId, data.amount));
 
 export const refreshPmsTerminalPayment = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
   .validator(z.object({ invoiceId: z.uuid() }))
   .handler(({ data }) => refreshInvoiceTerminalPayment(data.invoiceId));
 
 export const getPmsTerminalPayments = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
   .validator(terminalPaymentHistoryQuerySchema)
   .handler(({ data }) => listTerminalPaymentHistory(data));
 
 export const getPmsTerminalPaymentDetail = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid() }))
   .handler(({ data }) => terminalPaymentDetail(data.id));
 
 export const recheckPmsTerminalPaymentStatus = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid() }))
   .handler(({ data }) => recheckTerminalPaymentStatus(data.id));
 
 export const getReservationFormOptions = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
   .handler(() => reservationFormOptions());
 
 export const savePmsSettingsOptions = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
   .validator(pmsSettingsInputSchema)
-  .handler(({ data, context }) => savePmsSettings(context.user.id, data));
+  .handler(({ data }) => savePmsSettings("local", data));
 
 export const saveReservation = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid().nullable(), reservation: reservationInputSchema }))
-  .handler(async ({ data, context }) => {
-    const row = data.id ? await updateReservation(context.user.id, data.id, data.reservation) : await createReservation(context.user.id, data.reservation);
+  .handler(async ({ data }) => {
+    const row = data.id ? await updateReservation("local", data.id, data.reservation) : await createReservation("local", data.reservation);
     return { id: row.id };
   });
 
 export const cancelPmsReservation = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid() }))
-  .handler(async ({ data, context }) => {
-    await cancelReservation(context.user.id, data.id);
+  .handler(async ({ data }) => {
+    await cancelReservation("local", data.id);
     return { ok: true };
   });
 
 export const createPmsReservationInvoice = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid() }))
-  .handler(async ({ data, context }) => {
-    return createReservationInvoice(context.user.id, data.id, today());
+  .handler(async ({ data }) => {
+    return createReservationInvoice("local", data.id, today());
   });
 
 export const getRooms = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
   .handler(async () => {
     await markDepartingRoomsDirty(today());
     return listRooms({ archived: true });
   });
 
 export const getRoomStatistics = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
   .validator(z.object({ roomId: z.uuid(), period: z.enum(roomStatisticsPeriods) }))
   .handler(({ data }) => roomStatistics(data.roomId, data.period, today()));
 
 export const getHotelStatistics = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
   .validator(z.object({ period: z.enum(roomStatisticsPeriods) }))
   .handler(({ data }) => hotelStatistics(data.period, today()));
 
 const tourismPeriodSchema = z.object({ year: z.number().int().min(2000).max(2200), month: z.number().int().min(1).max(12) });
 
 export const getPmsTourismReport = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
   .validator(tourismPeriodSchema)
   .handler(async ({ data }) => ({
     report: (await getTourismReport(data.year, data.month)) ?? (await prefillTourismReport(data.year, data.month)),
@@ -191,12 +170,10 @@ export const getPmsTourismReport = createServerFn({ method: "GET" })
   }));
 
 export const savePmsTourismReport = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
   .validator(tourismReportInputSchema)
-  .handler(({ data, context }) => saveTourismReport(context.user.id, data));
+  .handler(({ data }) => saveTourismReport("local", data));
 
 export const exportPmsTourismReport = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
   .validator(z.object({ report: tourismReportInputSchema, includeHeader: z.boolean() }))
   .handler(({ data }) => ({
     filename: `HOTE_haben_${data.report.year}-${String(data.report.month).padStart(2, "0")}.csv`,
@@ -204,25 +181,24 @@ export const exportPmsTourismReport = createServerFn({ method: "POST" })
   }));
 
 export const saveRoom = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid().nullable(), room: roomInputSchema }))
-  .handler(async ({ data, context }) => {
-    const row = data.id ? await updateRoom(context.user.id, data.id, data.room) : await createRoom(context.user.id, data.room);
+  .handler(async ({ data }) => {
+    const row = data.id ? await updateRoom("local", data.id, data.room) : await createRoom("local", data.room);
     return { id: row.id };
   });
 
 export const archiveRoom = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid(), archived: z.boolean() }))
-  .handler(async ({ data, context }) => {
-    await setRoomArchived(context.user.id, data.id, data.archived);
+  .handler(async ({ data }) => {
+    await setRoomArchived("local", data.id, data.archived);
     return { ok: true };
   });
 
 export const updateRoomCleaningStatus = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid(), status: z.enum(["clean", "dirty"]) }))
-  .handler(async ({ data, context }) => {
-    await setRoomCleaningStatus(context.user.id, data.id, data.status);
+  .handler(async ({ data }) => {
+    await setRoomCleaningStatus("local", data.id, data.status);
     return { ok: true };
   });
+
+export const getIntegrationConfig = createServerFn({ method: "GET" }).handler(() => ({ habenUrl: env().HABEN_WEB_URL }));

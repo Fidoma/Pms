@@ -12,6 +12,7 @@ import { listRooms } from "./rooms.ts";
 import { formatBookingNumber } from "../../lib/booking-number.ts";
 
 export class ReservationError extends UserError {}
+export class RoomOccupiedError extends ReservationError {}
 
 function validIsoDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -188,15 +189,15 @@ async function validateReferences(input: z.output<typeof reservationInputSchema>
 }
 
 function isOverlap(error: unknown): boolean {
-  const pg = (error as { cause?: { code?: string; constraint_name?: string } } | null)?.cause;
-  return pg?.code === "23P01" && ["pms_reservations_no_overlap", "pms_reservation_items_no_overlap"].includes(pg.constraint_name ?? "");
+  const pg = (error as { cause?: { code?: string; constraint_name?: string; constraint?: string } } | null)?.cause;
+  return pg?.code === "23P01" && ["pms_reservations_no_overlap", "pms_reservation_items_no_overlap"].includes(pg.constraint_name ?? pg.constraint ?? "");
 }
 
 async function translateOverlap<T>(operation: () => Promise<T>): Promise<T> {
   try {
     return await operation();
   } catch (error) {
-    if (isOverlap(error)) throw new ReservationError("Das Zimmer ist in diesem Zeitraum bereits reserviert.");
+    if (isOverlap(error)) throw new RoomOccupiedError("Das Zimmer ist in diesem Zeitraum bereits reserviert.");
     throw error;
   }
 }

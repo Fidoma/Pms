@@ -1,10 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { createHabenContact } from "../haben-api.ts";
-import { authMiddleware } from "../middleware.ts";
 
 export const saveHabenContact = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
   .validator(z.object({
     name: z.string().trim().min(1, "Der Name fehlt.").max(200),
     email: z.string().trim().email("Die E-Mail-Adresse ist ungültig.").or(z.literal("")),

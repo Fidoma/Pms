@@ -1,5 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { getAuthState } from "../server/functions/auth.ts";
+import { createFileRoute } from "@tanstack/react-router";
 import { getPmsTerminalPayments } from "../server/functions/pms.ts";
 import { errorMessage } from "../lib/format.ts";
 import { TerminalPaymentsPage } from "../components/pms/TerminalPaymentsPage.tsx";
@@ -16,12 +15,6 @@ const searchSchema = z.object({
 });
 
 export const Route = createFileRoute("/terminalzahlungen")({
-  beforeLoad: async () => {
-    const state = await getAuthState();
-    if (!state.initialized) throw redirect({ to: "/setup" });
-    if (!state.user) throw redirect({ to: "/login" });
-    return { user: state.user };
-  },
   validateSearch: searchSchema,
   loaderDeps: ({ search }) => search,
   loader: async ({ deps }) => {
