@@ -1,10 +1,10 @@
 import { db, schema } from "../db.ts";
 import { active, drain, settings } from "./sync.ts";
-import { envelope, fingerprint, hotel, signed } from "./adapter.ts";
+import { envelope, fingerprint, hotel, signed, webhookConfigured } from "./adapter.ts";
 
 export async function receive(request: Request) {
   const reply = (status: number) => new Response(null, { status });
-  if (!fingerprint) return reply(503);
+  if (!fingerprint || !webhookConfigured) return reply(503);
   const chunks: Uint8Array[] = [];
   let size = 0;
   const reader = request.body?.getReader();

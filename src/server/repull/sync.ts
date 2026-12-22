@@ -5,11 +5,12 @@ import { bookingSources } from "../../lib/reservation-source.ts";
 import { sandboxBatch } from "./sandbox.ts";
 import { createHabenContact, listHabenContacts } from "../haben-api.ts";
 import { createReservation, updateReservation, cancelReservation, ReservationError, RoomOccupiedError } from "../pms/reservations.ts";
-import { fingerprint, hotel, sdk } from "./adapter.ts";
+import { fingerprint, hotel, sdk, webhookConfigured } from "./adapter.ts";
 
 const { repullConfig: config, repullEvents: events, pmsReservations: reservations } = schema;
 export const source = "booking:" + hotel;
-export const active = (row?: typeof config.$inferSelect) => Boolean(fingerprint && row?.enabledFor === fingerprint && row.verified === fingerprint);
+export const ready = (row?: typeof config.$inferSelect) => Boolean(fingerprint && row?.enabledFor === fingerprint);
+export const active = (row?: typeof config.$inferSelect) => webhookConfigured && ready(row) && row?.verified === fingerprint;
 export const configWhere = eq(config.hotel, hotel);
 export const eventWhere = eq(events.hotel, hotel);
 export async function settings() {
@@ -98,8 +99,9 @@ export async function processNext() {
   if (!fingerprint) return false;
   return db.transaction(async tx => {
     const [row] = await tx.select().from(config).where(configWhere).for("update", { skipLocked: true });
-    if (!row || !active(row)) return false;
-    const [job] = await tx.select().from(events).where(and(eventWhere, lte(events.due, new Date())))
+    if (!row || !ready(row)) return false;
+    const [job] = await tx.select().from(events).where(and(eventWhere, lte(events.due, new Date()),
+      active(row) ? undefined : eq(events.kind, "import")))
       .orderBy(asc(events.due)).limit(1);
     if (!job) return false;
     const attempts = job.attempts + 1;

@@ -7,8 +7,11 @@ export const hotel = process.env.REPULL_HOTEL_ID?.trim() || "";
 const key = process.env.REPULL_API_KEY;
 const secret = process.env.REPULL_WEBHOOK_SECRET;
 export const configured = Boolean(key);
-export const fingerprint = secret && key && /^\d+$/.test(hotel)
-  ? createHash("sha256").update(JSON.stringify([hotel, key, secret])).digest("hex") : null;
+export const mode = process.env.REPULL_MODE || "off";
+export const roomMapping = process.env.REPULL_ROOM_MAPPING || "{}";
+export const webhookConfigured = Boolean(secret);
+export const fingerprint = mode === "live" && key && /^\d+$/.test(hotel)
+  ? createHash("sha256").update(JSON.stringify([hotel, key, secret, roomMapping])).digest("hex") : null;
 
 export function sdk() {
   if (!key) throw new UserError("REPULL_API_KEY fehlt.");
@@ -21,22 +24,11 @@ export async function bookingConnection() {
   const response: unknown = await sdk().connect.list();
   const connections = z.array(z.object({
     provider: z.string(), status: z.string(), externalAccountId: z.union([z.string(), z.number()]).nullish(),
-    action: z.object({ reason: z.string().nullish() }).nullish(), fixUrl: z.string().nullish(),
+    action: z.object({ reason: z.string().nullish() }).nullish(),
   })).parse(Array.isArray(response) ? response : z.object({ data: z.array(z.unknown()) }).parse(response).data);
   const connection = connections.find(c => c.provider === "booking" && String(c.externalAccountId) === hotel && c.status === "active");
   if (!connection) throw new UserError("Keine aktive Booking.com-Verbindung für diese Hotel-ID.");
-  const needsMapping = connection.action?.reason === "needs_mapping";
-  const url = needsMapping && connection.fixUrl ? URL.parse(connection.fixUrl) : null;
-  const fixUrl = url?.origin === "https://connect.repull.dev" && url.pathname === "/api/repull/v1/connect/resume"
-    && !url.username && !url.password ? url.href : null;
-  return { needsMapping, fixUrl };
-}
-
-export async function connectUrl(redirectUrl: string) {
-  const session = await sdk().connect.booking.create({ redirectUrl });
-  const url = new URL(session.url);
-  if (url.origin !== "https://connect.repull.dev") throw new UserError("Unbekannte Connect-Adresse.");
-  return url.href;
+  if (connection.action?.reason === "needs_mapping") throw new UserError("Zimmer in Repull Connect zuordnen.");
 }
 
 export const identifier = z.union([z.string().regex(/^[\w.-]{1,128}$/), z.number().int().positive()]).transform(String);

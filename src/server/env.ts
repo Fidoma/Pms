@@ -5,7 +5,6 @@ const optional = <T extends z.ZodType>(schema: T) =>
 
 const schema = z.object({
   DATABASE_URL: z.string().url(),
-  PMS_PUBLIC_URL: optional(z.string().url()),
   PMS_INTEGRATION_TOKEN: optional(z.string().min(32)),
   HABEN_API_URL: z.string().url(),
   HABEN_API_HOST: z

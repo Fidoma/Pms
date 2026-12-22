@@ -113,7 +113,7 @@ export function PmsSettingsForm({
           />
         )}
       </Field>
-      <RepullSettings rooms={options.rooms} />
+      <RepullSettings />
       <section className="pms-settings-archived" aria-labelledby="pms-settings-archived-title">
         <h3 id="pms-settings-archived-title">Archivierte Zimmer</h3>
         {archivedRooms.length === 0 ? (

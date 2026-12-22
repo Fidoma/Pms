@@ -35,7 +35,8 @@ beforeAll(async () => {
   vi.stubEnv("REPULL_API_KEY", "sk_test_fixture");
   vi.stubEnv("REPULL_WEBHOOK_SECRET", secret);
   vi.stubGlobal("fetch", api);
-  vi.stubEnv("REPULL_ADMIN_TOKEN", "a".repeat(32));
+  vi.stubEnv("REPULL_MODE", "live");
+  vi.stubEnv("REPULL_ROOM_MAPPING", JSON.stringify({ "101": "5" }));
   // PGlite has one connection. Keep PMS transactions, omit only the outer worker lock.
   vi.doMock("../db.ts", () => ({ schema, db: new Proxy(database, {
     get(target, prop) { return prop === "transaction" ? (fn: (tx: typeof database) => unknown) => fn(database) : Reflect.get(target, prop); },
@@ -199,31 +200,37 @@ it("erhält den Gesamtbetrag auch bei nicht teilbaren Centbeträgen", async () =
   expect(item!.unitPrice * item!.quantity / 1000).toBe(22001);
 });
 
-it("erkennt ausstehende Zimmerzuordnung im Live-Format ohne Hotelabruf", async () => {
-  const { manage } = await import("./admin.ts");
-  const input = { action: "check" as const, token: "a".repeat(32), mapping: {} };
-  const fixUrl = "https://connect.repull.dev/api/repull/v1/connect/resume?test=1";
-  const page = (url: string) => Response.json({ data: [
-    { ...fixture.account, externalAccountId: "999", status: "active" },
-    { ...fixture.account, status: "active", action: { reason: "needs_mapping" }, fixUrl: url },
-  ], pagination: { hasMore: false } });
-  api.mockResolvedValueOnce(page(fixUrl)).mockResolvedValueOnce(page("https://example.org/"));
-  expect(await manage(input)).toMatchObject({ connection: { needsMapping: true, fixUrl }, listings: null });
-  expect((await manage(input)).connection?.fixUrl).toBeNull();
-  expect(api).toHaveBeenCalledTimes(2);
+it("meldet fehlende Repull-Zuordnung ohne Zugangsdaten zurückzugeben", async () => {
+  const { status } = await import("./admin.ts");
+  api.mockResolvedValueOnce(Response.json({ data: [
+    { ...fixture.account, status: "active", action: { reason: "needs_mapping" }, fixUrl: "private" },
+  ] }));
+  expect(await status()).toEqual({ ok: false, detail: "Zimmer in Repull Connect zuordnen." });
+  expect(api).toHaveBeenCalledTimes(1);
 });
 
-it("beschränkt die Aktivierung auf den Administrator und prüft Hotel und Zimmer", async () => {
-  const { manage } = await import("./admin.ts");
-  const input = { action: "enable" as const, mapping: { [room]: "5" } };
-  await database.update(schema.repullConfig).set({ enabledFor: null });
-  await expect(manage({ ...input, token: "wrong" })).rejects.toThrow("Verwaltungsschlüssel");
-  api.mockResolvedValueOnce(Response.json([{ provider: "booking", externalAccountId: hotel, status: "active" }]))
-     .mockResolvedValueOnce(Response.json({ roomTypes: [{ listingId: "5", unitCount: 1 }] }));
-  const result = await manage({ ...input, token: "a".repeat(32) });
-  expect(result.enabled).toBe(true);
-  expect(JSON.stringify(result)).not.toContain(secret);
-  expect(JSON.stringify(result)).not.toContain("sk_test_fixture");
+it("prüft die ENV-Zimmer und synchronisiert ohne Eingabe eines Schlüssels", async () => {
+  const { synchronize, status } = await import("./admin.ts");
+  await database.update(schema.repullConfig).set({ enabledFor: null, mapping: {} });
+  const mockHotel = (unitCount: number) => api.mockResolvedValueOnce(Response.json([{ ...fixture.account, status: "active" }]))
+    .mockResolvedValueOnce(Response.json({ roomTypes: [{ listingId: "5", unitCount }] }));
+  mockHotel(2);
+  expect((await synchronize()).ok).toBe(false);
+  expect(await jobs()).toHaveLength(0);
+  mockHotel(1);
+  expect((await synchronize()).ok).toBe(true);
+  expect(await processNext()).toBe(true);
+  expect(await bookings()).toMatchObject([{ roomId: room }]);
+  mockHotel(1);
+  expect(await status()).toEqual({ ok: true, detail: "" });
+});
+
+it("erlaubt manuelle Importe vor dem Ping und sperrt unsignierte oder ungeprüfte Webhooks", async () => {
+  await database.update(schema.repullConfig).set({ verified: null });
+  expect(await send()).toBe(503);
+  await enqueue("2027-01-01");
+  expect(await processNext()).toBe(true);
+  expect(await bookings()).toHaveLength(1);
 });
 
 it("nutzt bei belegtem Zimmer ein freies Zimmer der gleichen Kategorie", async () => {
