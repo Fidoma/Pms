@@ -1,4 +1,5 @@
 import { formatEuroInput, formatMillis, parseEuro, parseMillis } from "../../lib/money.ts";
+import { bookingSources, sourceLabels, type BookingSource } from "../../lib/reservation-source.ts";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
@@ -31,6 +32,9 @@ export function ReservationForm({
   const save = useServerFn(saveReservation);
   const defaultArticle = options.articles.find((article) => article.id === options.defaultArticleId);
   const [contactId, setContactId] = useState(reservation?.contactId ?? "");
+  const [source, setSource] = useState<BookingSource | null>(reservation?.source ?? null);
+  const [bookingNumber, setBookingNumber] = useState(reservation?.bookingNumber ?? "");
+  const channelBooking = source === bookingSources.booking || source === bookingSources.airbnb;
   const [contacts, setContacts] = useState<CustomerOption[]>(options.contacts);
   const [newContactName, setNewContactName] = useState<string | null>(null);
   const [positions, setPositions] = useState<ReservationPositionDraft[]>(() =>
@@ -113,6 +117,8 @@ export function ReservationForm({
           id: reservation?.id ?? null,
           reservation: {
             contactId,
+            source,
+            bookingNumber: channelBooking ? bookingNumber.trim() || undefined : undefined,
             items: positions.map(({ roomId, occupancy, articleId, unitPrice, quantity, arrivalDate, departureDate, description }) => ({
               roomId,
               occupancy: Number(occupancy),
@@ -176,6 +182,21 @@ export function ReservationForm({
             )}
           </Field>
           <input type="hidden" name="contactId" value={contactId} />
+          <Field label="Buchungsquelle">
+            {(control) => (
+              <select {...control} value={source ?? ""} disabled={busy}
+                onChange={event => setSource(event.target.value ? Number(event.target.value) as BookingSource : null)}>
+                <option value="">Lokal</option>
+                {Object.entries(sourceLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            )}
+          </Field>
+          {channelBooking && (
+            <Field label="Buchungsnummer">
+              {(control) => <input {...control} value={bookingNumber} maxLength={200} disabled={busy}
+                placeholder="Automatisch vergeben" onChange={event => setBookingNumber(event.target.value)} />}
+            </Field>
+          )}
           <ReservationPositions
             positions={positions}
             rooms={options.rooms}

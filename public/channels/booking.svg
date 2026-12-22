@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Booking.com</title>
+  <path fill="#003b95" d="M5 0h14a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5H0V5a5 5 0 0 1 5-5Z"/>
+  <path fill="white" fill-rule="evenodd" d="M5 4h6c5.1 0 6.2 5.4 3.2 7.3 4 1.7 2.8 8.7-3 8.7H5Zm3.4 3v3.4h2.3c2.5 0 2.5-3.4 0-3.4Zm0 6.2V17H11c2.8 0 2.8-3.8 0-3.8Z"/>
+  <circle fill="#00bafc" cx="19.3" cy="18.2" r="1.9"/>
+</svg>

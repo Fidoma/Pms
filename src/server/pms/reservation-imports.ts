@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { bookingSources } from "../../lib/reservation-source.ts";
 import { z } from "zod";
 import { createHabenContact, listHabenContacts, type HabenContact } from "../haben-api.ts";
 import { isUniqueViolation, UserError } from "../errors.ts";
@@ -98,10 +99,11 @@ export async function importReservation(actor: string, raw: ReservationImportInp
       actor,
       {
         contactId,
+        source: bookingSources.webmail,
         items: [{ ...input.item, description, quantity: stay * 1000 }],
       },
       {
-        source: "webmail",
+        externalSource: "webmail",
         externalId: input.sourceMessageId,
       },
     );

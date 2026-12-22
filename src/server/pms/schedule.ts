@@ -1,4 +1,5 @@
 import { addDays } from "../../lib/money.ts";
+import type { BookingSource } from "../../lib/reservation-source.ts";
 import { and, asc, eq, gt, lt } from "drizzle-orm";
 import { db, schema } from "./database.ts";
 import { listPmsInvoices } from "./billing.ts";
@@ -16,6 +17,7 @@ export interface ScheduleRoom {
 
 export interface ScheduleEvent {
   id: string;
+  source: BookingSource | null;
   reservationId: string;
   roomId: string;
   arrivalDate: string;
@@ -74,6 +76,7 @@ export async function reservationSchedule(startDate: string, endDate: string, to
       .select({
         id: schema.pmsReservationItems.id,
         reservationId: schema.pmsReservationItems.reservationId,
+        source: schema.pmsReservations.source,
         roomId: schema.pmsReservationItems.roomId,
         arrivalDate: schema.pmsReservationItems.arrivalDate,
         departureDate: schema.pmsReservationItems.departureDate,
@@ -104,6 +107,7 @@ export async function reservationSchedule(startDate: string, endDate: string, to
     return {
       id: item.id,
       reservationId: item.reservationId,
+      source: item.source,
       roomId: item.roomId,
       arrivalDate: item.arrivalDate,
       departureDate: item.departureDate,

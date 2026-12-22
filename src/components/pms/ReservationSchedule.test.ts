@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { dayPilotEvents, dayPilotResources, scheduleScrollDate, scheduleZoomDimensions, selectedScheduleRange } from "./ReservationSchedule.tsx";
+import { dayPilotEvents, dayPilotResources, scheduleScrollDate, scheduleZoomDimensions, selectedScheduleRange, sourceLogo } from "./ReservationSchedule.tsx";
 
 describe("DayPilot-Mapping", () => {
+  it("zeigt nur bei Booking.com und Airbnb ein Logo", () => {
+    expect(sourceLogo(1)).toContain('src="/channels/booking.svg" alt="Booking.com"');
+    expect(sourceLogo(2)).toContain('src="/channels/airbnb.svg" alt="Airbnb"');
+    expect(sourceLogo(null)).toBe("");
+    expect(sourceLogo(3)).toBe("");
+  });
   it("bildet Zimmer und archivierte Kennzeichnung ab und escaped fremde Texte", () => {
     expect(dayPilotResources([{ id: "zimmer", number: "<101>", name: "", archived: true }])).toEqual([
       {
@@ -17,6 +23,7 @@ describe("DayPilot-Mapping", () => {
       dayPilotEvents([
         {
           id: "position",
+          source: 1,
           reservationId: "reservierung",
           roomId: "zimmer",
           arrivalDate: "2027-01-10",
@@ -32,6 +39,7 @@ describe("DayPilot-Mapping", () => {
     ).toMatchObject([
       {
         id: "reservation-item-position",
+        bookingSource: 1,
         reservationId: "reservierung",
         resource: "room-zimmer",
         start: "2027-01-10T14:00:00",

@@ -183,6 +183,7 @@
 .reservation-event-content { display: flex; min-width: 0; flex-direction: column; gap: 4px; line-height: 1.2; }
 .reservation-event-content strong,
 .reservation-event-content span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reservation-event-content .reservation-source-logo { display: inline-block; width: 1.15em; height: 1.15em; margin-right: .35em; vertical-align: -.2em; }
 .reservation-event-content strong { font-size: clamp(9px, calc(13px * var(--schedule-zoom, 1)), 18px); }
 .reservation-event-content span { color: var(--muted); font-size: clamp(8px, calc(11px * var(--schedule-zoom, 1)), 15px); }
 .reservation-billing-stripe-open { background-color: #94a3b8; }

@@ -9,6 +9,11 @@ Im **PMS › Belegungsplan** verwaltest du Aufenthalte zentral. Eine separate
 Reservierungsliste gibt es nicht. Jede Reservierung gehört zu einem aktiven Kunden
 und enthält eine oder mehrere Zimmerpositionen.
 
+Die **Buchungsquelle** gilt für die gesamte Reservierung. Beim Anlegen ist
+**Lokal** vorausgewählt. Du kannst die Quelle auch nachträglich ändern.
+Intern steht `source` für Lokal (`NULL`), Booking.com (`1`), Airbnb (`2`) oder
+Webmail (`3`). Die technische Importkennung bleibt bei einer Änderung erhalten.
+
 ## Reservierung anlegen und bearbeiten
 
 1. Wähle **Neue Reservierung**.
@@ -26,7 +31,10 @@ und enthält eine oder mehrere Zimmerpositionen.
    Zimmer mit eigenen Aufenthaltszeiträumen und Beschreibungen aufnehmen.
 5. Wähle **Anlegen**.
 
-Das PMS vergibt beim Anlegen eine fortlaufende Buchungsnummer. Unter **Einstellungen**
+Bei Booking.com-Importen wird der Bestätigungscode als Buchungsnummer gespeichert.
+Für Booking.com und Airbnb kannst du die Nummer auch manuell eintragen.
+Die Suche im Belegungsplan findet vollständige Nummern und Teilstücke.
+Lokale Buchungen und Buchungen ohne externe Nummer erhalten eine fortlaufende PMS-Nummer. Unter **Einstellungen**
 kannst du ihr Format ändern. `yyyy` steht für das vierstellige Jahr, `yy` für das
 zweistellige Jahr und der abschließende Zahlenblock bestimmt die Zählerbreite. So
 erzeugt `yyyy-0001` beispielsweise `2026-0001`, `2026-0002` und so weiter. Bei einem

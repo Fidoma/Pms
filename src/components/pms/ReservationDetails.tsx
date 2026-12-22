@@ -1,4 +1,5 @@
 import { formatEuro, formatMillis } from "../../lib/money.ts";
+import { sourceLabels } from "../../lib/reservation-source.ts";
 import { formatDate, type DateFormat } from "../../lib/format.ts";
 import type { getReservations } from "../../server/functions/pms.ts";
 
@@ -52,6 +53,10 @@ export function ReservationDetails({
         <div>
           <dt>Buchungsnummer</dt>
           <dd>{reservation.bookingNumber}</dd>
+        </div>
+        <div>
+          <dt>Buchungsquelle</dt>
+          <dd>{reservation.source === null ? "Lokal" : sourceLabels[reservation.source]}</dd>
         </div>
         <div>
           <dt>Gast</dt>

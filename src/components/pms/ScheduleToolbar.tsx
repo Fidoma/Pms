@@ -48,8 +48,9 @@ export function ScheduleToolbar({
     if (!normalized) return [];
     return reservations
       .filter((reservation) =>
-        `${reservation.contactName} ${reservation.id} ${reservationReference(reservation.id)}`.toLocaleLowerCase("de").includes(normalized),
+        `${reservation.contactName} #${reservation.bookingNumber} ${reservation.id} ${reservationReference(reservation.id)}`.toLocaleLowerCase("de").includes(normalized),
       )
+      .sort((a, b) => Number(b.bookingNumber.toLocaleLowerCase("de") === normalized) - Number(a.bookingNumber.toLocaleLowerCase("de") === normalized))
       .slice(0, 8);
   }, [query, reservations]);
 
@@ -84,7 +85,7 @@ export function ScheduleToolbar({
           id="schedule-search"
           type="search"
           value={query}
-          placeholder="Gast oder Reservierungsnummer …"
+          placeholder="Gast oder Buchungsnummer …"
           autoComplete="off"
           onChange={(event) => onQuery(event.target.value)}
         />
@@ -106,7 +107,7 @@ export function ScheduleToolbar({
                 >
                   <strong>{reservation.contactName}</strong>
                   <span>
-                    {reservationReference(reservation.id)} · {reservation.items.map((item) => item.roomNumber).join(", ")}
+                    {reservation.bookingNumber} · {reservation.items.map((item) => item.roomNumber).join(", ")}
                   </span>
                 </button>
               ))
@@ -131,5 +132,3 @@ export function ScheduleToolbar({
     </div>
   );
 }
-
-export { reservationReference };

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { addDays } from "../../lib/money.ts";
+import { bookingSources, sourceLabels } from "../../lib/reservation-source.ts";
 import type { ReservationScheduleData, ScheduleEvent, ScheduleRoom } from "../../server/pms/index.ts";
 import { loadDayPilot, type DayPilotApi, type DayPilotSchedulerInstance } from "./daypilot-loader.ts";
 
@@ -48,6 +49,12 @@ export function dayPilotResources(rooms: ScheduleRoom[]) {
   }));
 }
 
+export function sourceLogo(source: ScheduleEvent["source"]) {
+  if (source !== bookingSources.booking && source !== bookingSources.airbnb) return "";
+  const icon = source === bookingSources.booking ? "booking" : "airbnb";
+  return `<img class="reservation-source-logo" src="/channels/${icon}.svg" alt="${sourceLabels[source]}" draggable="false">`;
+}
+
 export function dayPilotEvents(events: ScheduleEvent[]) {
   return events.map((event) => ({
     id: `reservation-item-${event.id}`,
@@ -56,6 +63,7 @@ export function dayPilotEvents(events: ScheduleEvent[]) {
     start: `${event.arrivalDate}T14:00:00`,
     end: `${event.departureDate}T11:00:00`,
     text: event.contactName,
+    bookingSource: event.source,
     status: event.reservationStatusLabel,
     billingStatus: event.billingStatusLabel,
     billingClass: event.billingStatus === "paid" ? "paid" : "open",
@@ -115,6 +123,7 @@ function schedulerConfig(
     onBeforeEventRender: (args: {
       data: {
         text: string;
+        bookingSource: ScheduleEvent["source"];
         status: string;
         billingStatus: string;
         billingClass: string;
@@ -125,8 +134,11 @@ function schedulerConfig(
       };
     }) => {
       const invoice = args.data.invoiceNumber ? ` #${args.data.invoiceNumber}` : "";
-      args.data.toolTip = `${args.data.text}\n${args.data.status}\n${args.data.billingStatus}${invoice}`;
-      args.data.html = `<div class="reservation-event-content"><strong>${escapeHtml(args.data.text)}</strong><span>${escapeHtml(`${args.data.status} · ${args.data.billingStatus}${invoice}`)}</span></div>`;
+      const source = args.data.bookingSource;
+      const logo = sourceLogo(source);
+      const channel = logo && source ? ` · ${sourceLabels[source]}` : "";
+      args.data.toolTip = `${args.data.text}${channel}\n${args.data.status}\n${args.data.billingStatus}${invoice}`;
+      args.data.html = `<div class="reservation-event-content"><strong>${logo}${escapeHtml(args.data.text)}</strong><span>${escapeHtml(`${args.data.status} · ${args.data.billingStatus}${invoice}`)}</span></div>`;
       args.data.areas = [
         {
           left: 0,

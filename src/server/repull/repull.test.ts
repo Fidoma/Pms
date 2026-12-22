@@ -79,14 +79,44 @@ const jobs = () => database.select().from(schema.repullEvents);
 
 it("legt eine Reservierung über einen signierten Webhook an", async () => {
   await deliver();
-  expect(await bookings()).toMatchObject([{ externalId: "77", roomId: room, status: "confirmed" }]);
+  expect(await bookings()).toMatchObject([{ externalId: "77", source: 1, roomId: room, status: "confirmed" }]);
+  const [item] = await database.select().from(schema.pmsReservationItems);
+  expect(item!.description).not.toContain("Booking.com");
 });
+it("speichert lokale Buchungen ohne Quelle und erlaubt eine manuelle Airbnb-Zuordnung", async () => {
+  const { createReservation, updateReservation, reservationInputSchema } = await import("../pms/reservations.ts");
+  const input = { contactId: guest, items: [{ roomId: room, occupancy: 2, quantity: 2000, arrivalDate: fixture.checkIn, departureDate: fixture.checkOut }] };
+  const created = await createReservation("local", input);
+  expect(created.source).toBeNull();
+  expect(created.bookingNumber).toMatch(/^PMS-/);
+  await updateReservation("local", created.id, { ...input, source: 2, bookingNumber: "HMABC123" });
+  expect((await bookings())[0]?.bookingNumber).toBe("HMABC123");
+  expect((await bookings())[0]?.source).toBe(2);
+  expect(reservationInputSchema.safeParse({ ...input, source: 99 }).success).toBe(false);
+});
+it("übernimmt den Bestätigungscode ohne den lokalen Zähler zu erhöhen", async () => {
+  const [before] = await database.select().from(schema.pmsSettings);
+  Object.assign(remote, { confirmationCode: "0012345678" });
+  await deliver();
+  expect(await bookings()).toMatchObject([{ bookingNumber: "0012345678", externalId: "77" }]);
+  const [item] = await database.select().from(schema.pmsReservationItems);
+  expect(item!.description).not.toContain("0012345678");
+  const [after] = await database.select().from(schema.pmsSettings);
+  expect(after?.bookingNumberCounter).toBe(before?.bookingNumberCounter);
+  remote.id = "78";
+  remote.checkIn = "2027-04-01";
+  remote.checkOut = "2027-04-03";
+  await deliver();
+  expect((await jobs()).some(j => j.error?.includes("Buchungsnummer"))).toBe(true);
+  expect(await bookings()).toHaveLength(1);
+});
+
 it("ändert den Zeitraum", async () => {
   await deliver();
   remote.checkOut = "2027-03-05";
   remote.updatedAt = "2027-01-02T10:00:00Z";
   await deliver("reservation.updated");
-  expect(await bookings()).toMatchObject([{ departureDate: remote.checkOut }]);
+  expect(await bookings()).toMatchObject([{ departureDate: remote.checkOut, source: 1 }]);
 });
 it("storniert und gibt die Position frei", async () => {
   await deliver();

@@ -14,7 +14,7 @@ import { ReservationForm } from "../components/pms/ReservationForm.tsx";
 import { ReservationSchedule, type ScheduleSelection } from "../components/pms/ReservationSchedule.tsx";
 import { RoomDashboard } from "../components/pms/RoomDashboard.tsx";
 import { RoomForm } from "../components/pms/RoomForm.tsx";
-import { ScheduleToolbar, reservationReference } from "../components/pms/ScheduleToolbar.tsx";
+import { ScheduleToolbar } from "../components/pms/ScheduleToolbar.tsx";
 import { SideDialog } from "../components/pms/SideDialog.tsx";
 import { TourismStatistics } from "../components/pms/TourismStatistics.tsx";
 import { TerminalPaymentsDialog } from "../components/pms/TerminalPaymentsPage.tsx";
@@ -367,7 +367,7 @@ function SchedulePage() {
         title={editingReservation ? "Reservierung bearbeiten" : (selectedReservation?.contactName ?? "Reservierung")}
         caption={
           selectedReservation
-            ? `${reservationReference(selectedReservation.id)} · ${selectedReservation.status === "canceled" ? "Storniert" : "Bestätigt"}`
+            ? `${selectedReservation.bookingNumber} · ${selectedReservation.status === "canceled" ? "Storniert" : "Bestätigt"}`
             : undefined
         }
         onClose={() => {

@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, isNotNull, lte } from "drizzle-orm";
 import { db, schema } from "../db.ts";
 import { UserError } from "../errors.ts";
+import { bookingSources } from "../../lib/reservation-source.ts";
 import { sandboxBatch } from "./sandbox.ts";
 import { createHabenContact, listHabenContacts } from "../haben-api.ts";
 import { createReservation, updateReservation, cancelReservation, ReservationError, RoomOccupiedError } from "../pms/reservations.ts";
@@ -64,7 +65,7 @@ async function applyReservation(job: Job, mapping: Record<string, string>, remot
   const cents = currency === "EUR" ? Math.round(Number(total) * 100) : euroCents!;
   // A single package price preserves the exact total if the nightly amount would round.
   const quantity = cents % nights === 0 ? nights : 1;
-  const description = ["Booking.com", remote.confirmationCode || job.remoteId, name, total + " " + currency,
+  const description = [name, total + " " + currency,
     remote.guestNotes, ...(Array.isArray(remote.specialRequests) ? remote.specialRequests : [remote.specialRequests])].filter(Boolean).join(" · ");
   const [cached] = await db.select().from(events).where(and(same, isNotNull(events.contact))).orderBy(desc(events.received)).limit(1);
   let contactId = cached?.contact ?? local?.contactId;
@@ -79,11 +80,11 @@ async function applyReservation(job: Job, mapping: Record<string, string>, remot
     await db.update(events).set({ contact: contactId }).where(eq(events.eventId, job.eventId));
   }
   for (const roomId of rooms) {
-    const input = { contactId, items: [{ roomId, occupancy, arrivalDate: remote.checkIn, departureDate: remote.checkOut,
+    const input = { contactId, source: bookingSources.booking, bookingNumber: remote.confirmationCode?.trim() || undefined, items: [{ roomId, occupancy, arrivalDate: remote.checkIn, departureDate: remote.checkOut,
       quantity: quantity * 1000, unitPrice: cents / quantity, description }] };
     try {
       if (local) await updateReservation("repull", local.id, input);
-      else await createReservation("repull", input, { source, externalId: job.remoteId });
+      else await createReservation("repull", input, { externalSource: source, externalId: job.remoteId });
       break;
     } catch (error) {
       if (!(error instanceof RoomOccupiedError) || roomId === rooms.at(-1)) throw error;

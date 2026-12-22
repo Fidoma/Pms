@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { BookingSource } from "../lib/reservation-source.ts";
 import { boolean, check, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 export const repullConfig = pgTable("repull_config", {
@@ -123,6 +124,7 @@ export const pmsRoomCleanings = pgTable("pms_room_cleanings", {
 export const pmsReservations = pgTable("pms_reservations", {
   id: uuid("id").primaryKey().defaultRandom(),
   bookingNumber: text("booking_number").notNull(),
+  source: smallint("source").$type<BookingSource>(),
   roomId: uuid("room_id").notNull().references(() => pmsRooms.id),
   contactId: uuid("contact_id").notNull(),
   invoiceId: uuid("invoice_id").unique(),
@@ -146,6 +148,7 @@ export const pmsReservations = pgTable("pms_reservations", {
   index("pms_reservations_contact").on(table.contactId),
   check("pms_reservations_period", sql`${table.departureDate} > ${table.arrivalDate}`),
   check("pms_reservations_status", sql`${table.status} in ('confirmed', 'canceled')`),
+  check("pms_reservations_source", sql`${table.source} in (1, 2, 3)`),
 ]);
 
 export const pmsReservationItems = pgTable("pms_reservation_items", {

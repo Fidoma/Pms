@@ -1,9 +1,10 @@
 import { grossPrice } from "../../lib/money.ts";
+import { bookingSources } from "../../lib/reservation-source.ts";
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../actor.ts";
-import { db, schema } from "./database.ts";
+import { db, schema, type Tx } from "./database.ts";
 import { UserError } from "../errors.ts";
 import { createPmsInvoiceDraft, getPmsInvoice, pmsInvoicePeriod, updatePmsInvoiceDraft } from "./billing.ts";
 import { activeHostArticles, activeHostCustomers, hostArticles, hostContacts } from "./host-data.ts";
@@ -34,6 +35,8 @@ export const reservationItemInputSchema = z
   .refine((input) => input.departureDate > input.arrivalDate, { message: "Die Abreise muss nach der Anreise liegen.", path: ["departureDate"] });
 
 export const reservationInputSchema = z.object({
+  bookingNumber: z.string().trim().min(1).max(200).optional(),
+  source: z.literal(Object.values(bookingSources)).nullable().optional(),
   contactId: z.uuid("Bitte einen Kunden auswählen."),
   items: z
     .array(reservationItemInputSchema)
@@ -43,7 +46,7 @@ export const reservationInputSchema = z.object({
 
 export type ReservationInput = z.input<typeof reservationInputSchema>;
 export interface ReservationSource {
-  source: string;
+  externalSource: string;
   externalId: string;
 }
 export type Reservation = Awaited<ReturnType<typeof listReservations>>[number];
@@ -56,6 +59,7 @@ export async function listReservations() {
       .select({
         id: schema.pmsReservations.id,
         bookingNumber: schema.pmsReservations.bookingNumber,
+        source: schema.pmsReservations.source,
         contactId: schema.pmsReservations.contactId,
         invoiceId: schema.pmsReservations.invoiceId,
         invoiceSyncPending: schema.pmsReservations.invoiceSyncPending,
@@ -197,6 +201,9 @@ async function translateOverlap<T>(operation: () => Promise<T>): Promise<T> {
   try {
     return await operation();
   } catch (error) {
+    const pg = (error as { cause?: { code?: string; constraint_name?: string; constraint?: string } } | null)?.cause;
+    if (pg?.code === "23505" && (pg.constraint_name ?? pg.constraint) === "pms_reservations_booking_number_unique")
+      throw new ReservationError("Diese Buchungsnummer ist bereits vergeben.");
     if (isOverlap(error)) throw new RoomOccupiedError("Das Zimmer ist in diesem Zeitraum bereits reserviert.");
     throw error;
   }
@@ -205,6 +212,22 @@ async function translateOverlap<T>(operation: () => Promise<T>): Promise<T> {
 const itemRows = (reservationId: string, items: z.output<typeof reservationItemInputSchema>[]) =>
   items.map((item, index) => ({ ...item, reservationId, position: index + 1 }));
 
+async function nextBookingNumber(tx: Tx) {
+  const year = Number(new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Europe/Berlin" }).format(new Date()));
+  await tx.insert(schema.pmsSettings).values({ id: 1 }).onConflictDoNothing();
+  const [numbering] = await tx
+    .update(schema.pmsSettings)
+    .set({
+      bookingNumberCounter: sql<number>`case when ${schema.pmsSettings.bookingNumberFormat} ~* 'y{2}' and ${schema.pmsSettings.bookingNumberYear} is distinct from ${year} then 1 else ${schema.pmsSettings.bookingNumberCounter} + 1 end`,
+      bookingNumberYear: year,
+      updatedAt: new Date(),
+    })
+    .where(eq(schema.pmsSettings.id, 1))
+    .returning({ format: schema.pmsSettings.bookingNumberFormat, counter: schema.pmsSettings.bookingNumberCounter });
+  if (!numbering) throw new ReservationError("Die Buchungsnummer konnte nicht erzeugt werden.");
+  return formatBookingNumber(numbering.format, numbering.counter, year);
+}
+
 export async function createReservation(actor: string, input: ReservationInput, source?: ReservationSource) {
   const values = reservationInputSchema.parse(input);
   await validateReferences(values);
@@ -212,29 +235,19 @@ export async function createReservation(actor: string, input: ReservationInput, 
     withActor(actor, async (tx) => {
       const first = values.items[0]!;
       const id = randomUUID();
-      const year = Number(new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Europe/Berlin" }).format(new Date()));
-      await tx.insert(schema.pmsSettings).values({ id: 1 }).onConflictDoNothing();
-      const [numbering] = await tx
-        .update(schema.pmsSettings)
-        .set({
-          bookingNumberCounter: sql<number>`case when ${schema.pmsSettings.bookingNumberFormat} ~* 'y{2}' and ${schema.pmsSettings.bookingNumberYear} is distinct from ${year} then 1 else ${schema.pmsSettings.bookingNumberCounter} + 1 end`,
-          bookingNumberYear: year,
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.pmsSettings.id, 1))
-        .returning({ format: schema.pmsSettings.bookingNumberFormat, counter: schema.pmsSettings.bookingNumberCounter });
-      if (!numbering) throw new ReservationError("Die Buchungsnummer konnte nicht erzeugt werden.");
+      const bookingNumber = values.source && values.bookingNumber ? values.bookingNumber : await nextBookingNumber(tx);
       const [row] = await tx
         .insert(schema.pmsReservations)
         .values({
           id,
-          bookingNumber: formatBookingNumber(numbering.format, numbering.counter, year),
+          bookingNumber,
           contactId: values.contactId,
           roomId: first.roomId,
           arrivalDate: first.arrivalDate,
           departureDate: first.departureDate,
           note: first.description,
-          externalSource: source?.source,
+          source: values.source,
+          externalSource: source?.externalSource,
           externalId: source?.externalId,
         })
         .returning();
@@ -267,6 +280,8 @@ export async function updateReservation(actor: string, id: string, input: Reserv
       const [row] = await tx
         .update(schema.pmsReservations)
         .set({
+          bookingNumber: values.source ? values.bookingNumber : undefined,
+          source: values.source,
           contactId: values.contactId,
           roomId: first.roomId,
           arrivalDate: first.arrivalDate,
