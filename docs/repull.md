@@ -2,22 +2,22 @@
 
 Die Integration ist standardmäßig aus. Sie verarbeitet ein Booking.com-Hotel je PMS-Installation und bis zu fünf aktive PMS-Zimmer. Die REST-Aufrufe lesen Verbindungen, Hotel und Reservierungen. Nur ein ausdrücklicher Klick startet eine Connect-Sitzung. Es gibt keinen Rückkanal für Preise, Verfügbarkeiten, Änderungen oder Stornos. Eine Direktbuchung im PMS sperrt damit **kein** Zimmer auf Booking.com.
 
-## Sandbox ohne produktive Verbindung
+## Booking.com aus der Sandbox übernehmen
 
-Für die Vorschau genügt ein serverseitiger REPULL_API_KEY aus dem
-[Repull-Dashboard](https://repull.dev/dashboard/keys). Nach Änderungen die App
-neu starten bzw. den Container neu erstellen. In **Einstellungen → Integrationen →
-Channel Manager → Repull** auf **Sandbox öffnen** klicken. Beim ersten Aufruf
-öffnet POST /v1/sandbox die [offizielle Demo-Umgebung](https://repull.dev/docs/agents),
-danach verwendet Repull dieselbe Sandbox. Hotel-ID, Webhook und Booking Connect
-sind für diesen Ablauf entbehrlich.
+Mit REPULL_API_KEY in den PMS-Einstellungen unter Integrationen → Channel Manager →
+Repull auf **Buchungen abrufen** klicken. Die [Sandbox](https://repull.dev/docs/agents)
+wird beim ersten Abruf geöffnet. Jeder Abruf verwendet genau eine Reservierungsseite
+mit `platform=booking&limit=5`. Repull liefert die spätesten Anreisen zuerst.
+Die fünf zuletzt erstellten Reservierungen sind damit nicht garantiert.
 
-Die Vorschau liest Listings und Reservierungen per SDK im Demo-Workspace.
-Sie prüft die Demo-Kennzeichen in Workspace, Header und Antwortinhalt.
-Kanal- und Unterkunftsfilter arbeiten lokal. Es werden keine Demo-Buchungen
-in den Belegungsplan geschrieben und keine Kontakte in Haben angelegt.
-Die Sandbox verändert den Aktivierungszustand der produktiven Integration nicht.
-Implementierung und Tests liegen in src/server/repull/sandbox.ts und sandbox.test.ts.
+Zimmer je Buchung auswählen und bei Fremdwährung den EUR-Gesamtpreis eintragen.
+Der Originalbetrag bleibt in der Beschreibung. Stornos einzeln auswählen.
+**Auswahl ins PMS übernehmen** prüft die fünf Datensätze erneut und verarbeitet
+die Auswahl als reguläre Reservierungen mit echter Belegung und Haben-Kontakten.
+Der Workspace ist Bestandteil des externen Schlüssels, damit IDs nicht mit
+anderen Hotelverbindungen kollidieren. Abweichende Versionen erfordern einen
+neuen Abruf. Ergebnisse und Konflikte erscheinen direkt an der Buchung.
+Der produktive Abgleich und Webhooks bleiben unabhängig und ohne Fünferlimit.
 
 ## Vor dem Verbinden
 

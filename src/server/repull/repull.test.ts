@@ -191,3 +191,31 @@ it("nutzt bei belegtem Zimmer ein freies Zimmer der gleichen Kategorie", async (
   await deliver();
   expect((await bookings()).map(b => b.roomId).sort()).toEqual([room, second].sort());
 });
+
+it("verarbeitet die begrenzte Booking-Auswahl wie reguläre PMS-Buchungen", async () => {
+  const { importSandboxBatch } = await import("./sync.ts");
+  const selection = { id: fixture.id, version: fixture.updatedAt, roomId: room, euroCents: 21345 };
+  const submit = async () => {
+    api.mockResolvedValueOnce(Response.json({ data: { workspaceId: "123", isDemo: true } }))
+      .mockResolvedValueOnce(Response.json({
+        isDemo: true, data: [{ ...remote, account: null, platform: "booking", currency: "USD", occupancy: undefined, guestDetails: 2 }],
+        pagination: { hasMore: true, nextCursor: "unused" },
+      }, { headers: { "X-Repull-Demo": "true" } }));
+    return importSandboxBatch({ workspace: "123", selections: [selection] });
+  };
+  expect(await submit()).toMatchObject([{ result: "Abgeglichen" }]);
+  await submit();
+  expect(await bookings()).toHaveLength(1);
+  const [item] = await database.select().from(schema.pmsReservationItems);
+  expect(item!.unitPrice * item!.quantity / 1000).toBe(21345);
+  expect(item!.description).toContain("220.00 USD");
+  remote.updatedAt = "2027-01-03T10:00:00Z";
+  remote.checkOut = "2027-03-05";
+  await expect(submit()).rejects.toThrow("erneut abrufen");
+  selection.version = remote.updatedAt;
+  await submit();
+  expect((await bookings())[0]?.departureDate).toBe(remote.checkOut);
+  remote.status = "cancelled";
+  await submit();
+  expect((await bookings())[0]?.status).toBe("canceled");
+});

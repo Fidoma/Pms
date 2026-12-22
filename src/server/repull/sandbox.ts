@@ -11,7 +11,7 @@ const demo = z.object({
   }),
 });
 
-export async function sandboxPreview() {
+export async function sandboxBatch() {
   const client = sdk();
   try {
     // Repull returns the existing sandbox on subsequent POSTs.
@@ -29,28 +29,21 @@ export async function sandboxPreview() {
         return response;
       },
     });
-    const listings = (await api.listings.list({ limit: 50 })).data.map(l => ({
-      id: String(l.id), name: l.name || l.publicName || String(l.id),
-    }));
-    const reservations = [];
-    let cursor: string | undefined;
-    const seen = new Set<string>();
-    for (;;) {
-      const page = await api.reservations.list({ limit: 50, cursor });
-      for (const r of page.data) reservations.push({
-        id: String(r.id), listing: String(r.listingId), channel: r.platform || r.source || r.account?.provider || "–",
-        arrival: r.checkIn, departure: r.checkOut, status: r.status,
-        guests: r.occupancy?.total ?? null, price: r.totalPrice ?? r.financials?.totalPrice ?? null,
-        currency: r.currency ?? r.financials?.currency ?? "",
-      });
-      if (!page.pagination.hasMore) break;
-      cursor = page.pagination.nextCursor ?? undefined;
-      if (!cursor || seen.has(cursor) || seen.size >= 19) throw new UserError("Unvollständige Sandbox-Paginierung.");
-      seen.add(cursor);
-    }
-    return { listings, reservations: reservations.sort((a, b) => a.arrival.localeCompare(b.arrival)) };
+    const page = await api.reservations.list({ platform: "booking", limit: 5 });
+    const rows = page.data.slice(0, 5).filter(r => (r.platform ?? r.source ?? r.account?.provider) === "booking");
+    return { workspace: data.workspaceId, rows };
   } catch (error) {
     if (error instanceof UserError) throw error;
     throw new UserError("Sandbox konnte nicht geladen werden. Repull-Schlüssel und Zugriff prüfen.");
   }
+}
+
+export async function sandboxPreview() {
+  const { workspace, rows } = await sandboxBatch();
+  return { workspace, reservations: rows.map(r => ({
+    id: String(r.id), listing: r.listingName || String(r.listingId), version: r.updatedAt,
+    arrival: r.checkIn, departure: r.checkOut, status: r.status,
+    guests: r.occupancy?.total ?? Number(typeof r.guestDetails === "number" ? r.guestDetails : r.guestDetails?.numberOfGuests ?? 0),
+    price: r.totalPrice ?? r.financials?.totalPrice ?? null, currency: r.currency ?? r.financials?.currency ?? "",
+  })) };
 }

@@ -1,5 +1,7 @@
 import { and, asc, desc, eq, isNotNull, lte } from "drizzle-orm";
 import { db, schema } from "../db.ts";
+import { UserError } from "../errors.ts";
+import { sandboxBatch } from "./sandbox.ts";
 import { createHabenContact, listHabenContacts } from "../haben-api.ts";
 import { createReservation, updateReservation, cancelReservation, ReservationError, RoomOccupiedError } from "../pms/reservations.ts";
 import { fingerprint, hotel, sdk } from "./adapter.ts";
@@ -14,16 +16,23 @@ export async function settings() {
   return row;
 }
 
-class Conflict extends Error {}
+class Conflict extends UserError {}
 type Job = typeof events.$inferSelect;
 
 async function apply(job: Job, mapping: Record<string, string>) {
   const remote = await sdk().reservations.get(job.remoteId);
   if (String(remote.id) !== job.remoteId || remote.account?.provider !== "booking" ||
       String(remote.account.externalAccountId) !== hotel) throw new Conflict("Hotelzuordnung prüfen.");
+  return applyReservation(job, mapping, remote);
+}
+
+type Snapshot = Awaited<ReturnType<typeof sandboxBatch>>["rows"][number];
+
+async function applyReservation(job: Job, mapping: Record<string, string>, remote: Snapshot, euroCents?: number) {
+  const source = "booking:" + job.hotel;
   const version = new Date(remote.updatedAt);
   if (!remote.updatedAt || !Number.isFinite(version.getTime())) throw new Conflict("Versionsdatum fehlt.");
-  const same = and(eventWhere, eq(events.remoteId, job.remoteId));
+  const same = and(eq(events.hotel, job.hotel), eq(events.remoteId, job.remoteId));
   const [previous] = await db.select().from(events).where(and(same, isNotNull(events.version))).orderBy(desc(events.version)).limit(1);
   if (previous?.version && previous.version > version) throw new Error("replica");
   if (job.kind === "reservation.cancelled" && remote.status !== "cancelled") throw new Error("pending cancellation");
@@ -46,17 +55,17 @@ async function apply(job: Job, mapping: Record<string, string>) {
   if (!rooms.length) throw new Conflict("Zimmerzuordnung fehlt für Listing " + listing);
   rooms.sort((a, b) => Number(b === local?.roomId) - Number(a === local?.roomId));
   const name = remote.guestName?.trim() || [remote.primaryGuest?.firstName, remote.primaryGuest?.lastName].filter(Boolean).join(" ");
-  const occupancy = Number(remote.occupancy?.total ?? remote.guestDetails?.numberOfGuests);
+  const occupancy = Number(remote.occupancy?.total ?? (typeof remote.guestDetails === 'number' ? remote.guestDetails : remote.guestDetails?.numberOfGuests));
   const nights = (Date.parse(remote.checkOut) - Date.parse(remote.checkIn)) / 86400000;
   const total = remote.totalPrice ?? remote.financials?.totalPrice;
   const currency = remote.currency ?? remote.financials?.currency;
-  if (!name || !Number.isInteger(occupancy) || occupancy < 1 || !Number.isInteger(nights) || nights < 1 || total == null || !/^\d+(\.\d+)?$/.test(String(total)) || !Number.isFinite(Number(total)) || currency !== "EUR")
+  if (!name || !Number.isInteger(occupancy) || occupancy < 1 || !Number.isInteger(nights) || nights < 1 || total == null || !/^\d+(\.\d+)?$/.test(String(total)) || !Number.isFinite(Number(total)) || !currency || (currency !== "EUR" && euroCents == null))
     throw new Conflict("Gast, Belegung, Zeitraum oder EUR-Gesamtpreis prüfen.");
-  const cents = Math.round(Number(total) * 100);
+  const cents = currency === "EUR" ? Math.round(Number(total) * 100) : euroCents!;
   // A single package price preserves the exact total if the nightly amount would round.
   const quantity = cents % nights === 0 ? nights : 1;
   const description = ["Booking.com", remote.confirmationCode || job.remoteId, name, total + " " + currency,
-    remote.guestNotes, ...(remote.specialRequests ?? [])].filter(Boolean).join(" · ");
+    remote.guestNotes, ...(Array.isArray(remote.specialRequests) ? remote.specialRequests : [remote.specialRequests])].filter(Boolean).join(" · ");
   const [cached] = await db.select().from(events).where(and(same, isNotNull(events.contact))).orderBy(desc(events.received)).limit(1);
   let contactId = cached?.contact ?? local?.contactId;
   if (contactId) {
@@ -118,4 +127,37 @@ export async function drain() {
   } catch {
     console.error("Repull-Aufträge konnten nicht verarbeitet werden.");
   } finally { running = false; }
+}
+
+export async function importSandboxBatch(input: {
+  workspace: string;
+  selections: { id: string; version: string; roomId?: string; euroCents?: number }[];
+}) {
+  const { workspace, rows } = await sandboxBatch();
+  const scope = "sandbox:" + workspace;
+  if (input.workspace !== workspace || input.selections.some(s => !rows.some(r => String(r.id) === s.id && r.updatedAt === s.version)))
+    throw new UserError("Buchungen wurden geändert. Bitte erneut abrufen.");
+  await db.insert(config).values({ hotel: scope }).onConflictDoNothing();
+  const results = [];
+  for (const selection of input.selections) {
+    const remote = rows.find(r => String(r.id) === selection.id)!;
+    const mapping = selection.roomId ? { [selection.roomId]: String(remote.listingId) } : {};
+    const result = await db.transaction(async tx => {
+      await tx.select().from(config).where(eq(config.hotel, scope)).for("update");
+      const [job] = await db.insert(events).values({
+        eventId: crypto.randomUUID(), hotel: scope, remoteId: selection.id, kind: "import", due: null,
+      }).returning();
+      try {
+        const version = await applyReservation(job!, mapping, remote, selection.euroCents);
+        await tx.update(events).set({ version, attempts: 1 }).where(eq(events.eventId, job!.eventId));
+        return "Abgeglichen";
+      } catch (cause) {
+        const error = cause instanceof Conflict || cause instanceof ReservationError ? cause.message : "Abgleich fehlgeschlagen. Bitte erneut versuchen.";
+        await tx.update(events).set({ error, attempts: 1 }).where(eq(events.eventId, job!.eventId));
+        return error;
+      }
+    });
+    results.push({ id: selection.id, result });
+  }
+  return results;
 }

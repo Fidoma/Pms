@@ -1,67 +1,77 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useRouter } from "@tanstack/react-router";
-import { openRepullSandbox, repullAdmin } from "../../server/functions/repull.ts";
+import { openRepullSandbox, importRepullSandbox, repullAdmin } from "../../server/functions/repull.ts";
 import { errorMessage, formatDate } from "../../lib/format.ts";
 
 type Status = Awaited<ReturnType<typeof repullAdmin>>;
 
-function SandboxPreview() {
+type Room = { id: string; number: string };
+
+function BookingImport({ rooms }: { rooms: Room[] }) {
   const load = useServerFn(openRepullSandbox);
-  const [demo, setDemo] = useState<Awaited<ReturnType<typeof openRepullSandbox>>>();
+  const save = useServerFn(importRepullSandbox);
+  const router = useRouter();
+  const [batch, setBatch] = useState<Awaited<ReturnType<typeof openRepullSandbox>>>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [listing, setListing] = useState("");
-  const [channel, setChannel] = useState("booking");
-  const [page, setPage] = useState(0);
-  const rows = demo?.reservations.filter(r => (!listing || r.listing === listing) && (!channel || r.channel === channel)) ?? [];
+  const [assigned, setAssigned] = useState<Record<string, string>>({});
+  const [prices, setPrices] = useState<Record<string, string>>({});
+  const [results, setResults] = useState<Record<string, string>>({});
   const labels = { confirmed: "Bestätigt", pending: "Ausstehend", cancelled: "Storniert", completed: "Abgeschlossen" };
+  const selections = batch?.reservations.filter(r => assigned[r.id]).map(r => ({
+    id: r.id, version: r.version, roomId: r.status === "cancelled" ? undefined : assigned[r.id],
+    euroCents: prices[r.id] ? Math.round(Number(prices[r.id]) * 100) : undefined,
+  })) ?? [];
 
-  async function refresh() {
+  async function run(importing: boolean) {
     setBusy(true);
     setError("");
-    setDemo(undefined);
     try {
-      const result = await load();
-      setDemo(result);
-      setListing("");
-      setChannel(result.reservations.some(r => r.channel === "booking") ? "booking" : "");
-      setPage(0);
+      if (importing && batch) {
+        const response = await save({ data: { workspace: batch.workspace, selections } });
+        setResults(Object.fromEntries(response.map(r => [r.id, r.result])));
+        await router.invalidate();
+      } else {
+        setBatch(await load());
+        setResults({});
+        setPrices({});
+        setAssigned({});
+      }
     } catch (e) { setError(errorMessage(e)); }
     finally { setBusy(false); }
   }
 
-  return <fieldset className="stack">
-    <legend>Repull-Sandbox · Nur Vorschau</legend>
-    <p>Beim ersten Öffnen legt Repull die Demo-Umgebung an. Deine Zimmer, Reservierungen und Haben-Kontakte bleiben unverändert.</p>
-    <button className="btn" type="button" disabled={busy} onClick={() => void refresh()}>
-      {busy ? "Lade Demodaten …" : demo ? "Demodaten aktualisieren" : "Sandbox öffnen"}
-    </button>
+  return <fieldset className="stack" disabled={busy}>
+    <legend>Booking.com · Reservierungen</legend>
+    <p>Die Sandbox liefert bis zu fünf Buchungen nach Anreise absteigend. Der Import belegt echte PMS-Zimmer, legt bei Bedarf Haben-Kontakte an und übernimmt ausgewählte Stornos.</p>
+    <button className="btn" type="button" onClick={() => void run(false)}>Buchungen abrufen</button>
+    {busy && <p role="status">Bitte warten …</p>}
     {error && <p role="alert" className="banner banner-danger">{error}</p>}
-    {demo && <>
-      <strong>{demo.listings.length} Listings · {demo.reservations.length} Demo-Reservierungen</strong>
-      <label>Kanal
-        <select value={channel} onChange={e => { setChannel(e.target.value); setPage(0); }}>
-          <option value="">Alle Kanäle</option>
-          {[...new Set(demo.reservations.map(r => r.channel))].map(c =>
-            <option key={c} value={c}>{c === "booking" ? "Booking.com" : c}</option>)}
-        </select>
-      </label>
-      <label>Unterkunft
-        <select value={listing} onChange={e => { setListing(e.target.value); setPage(0); }}>
-          <option value="">Alle Unterkünfte</option>
-          {demo.listings.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
-        </select>
-      </label>
-      {rows.slice(page * 5, page * 5 + 5).map(r => <div key={r.id}>
-        <strong>{formatDate(r.arrival)} – {formatDate(r.departure)}</strong> · {labels[r.status] ?? r.status}
-        <div className="small">{demo.listings.find(l => l.id === r.listing)?.name ?? r.listing} · {r.channel} · {r.guests ?? "–"} Pers. · {r.price ?? "–"} {r.currency}</div>
+    {batch && <>
+      <strong>{batch.reservations.length} Buchungen</strong>
+      {batch.reservations.map(r => <div key={r.id} className="stack">
+        <strong>{formatDate(r.arrival)} – {formatDate(r.departure)} · {labels[r.status] ?? r.status}</strong>
+        <div className="small">{r.listing} · #{r.id} · {r.guests || "–"} Pers. · {r.price ?? "–"} {r.currency}</div>
+        {r.status === "cancelled" ? <label>
+          <input type="checkbox" checked={!!assigned[r.id]} onChange={e => setAssigned({ ...assigned, [r.id]: e.target.checked ? "cancel" : "" })} />
+          Storno übernehmen
+        </label> : r.status === "confirmed" && <>
+          <label>Zimmer
+            <select value={assigned[r.id] ?? ""} onChange={e => setAssigned({ ...assigned, [r.id]: e.target.value })}>
+              <option value="">Überspringen</option>
+              {rooms.map(room => <option key={room.id} value={room.id}>{room.number}</option>)}
+            </select>
+          </label>
+          {assigned[r.id] && r.currency !== "EUR" && <label>Gesamtpreis in EUR
+            <input type="number" step="0.01" min="0" value={prices[r.id] ?? ""} onChange={e => setPrices({ ...prices, [r.id]: e.target.value })} />
+          </label>}
+        </>}
+        {results[r.id] && <p role="status" className={results[r.id] === "Abgeglichen" ? "banner banner-ok" : "banner banner-danger"}>{results[r.id]}</p>}
       </div>)}
-      <div className="actions">
-        <button type="button" className="btn" disabled={!page} onClick={() => setPage(page - 1)}>Zurück</button>
-        <span>{rows.length ? page * 5 + 1 : 0}–{Math.min(rows.length, page * 5 + 5)} von {rows.length}</span>
-        <button type="button" className="btn" disabled={(page + 1) * 5 >= rows.length} onClick={() => setPage(page + 1)}>Weiter</button>
-      </div>
+      <button className="btn btn-primary" type="button" disabled={!selections.length || batch.reservations.some(r =>
+        assigned[r.id] && r.status === "confirmed" && r.currency !== "EUR" && !prices[r.id])}
+        onClick={() => void run(true)}>Auswahl ins PMS übernehmen ({selections.length})</button>
     </>}
   </fieldset>;
 }
@@ -92,7 +102,7 @@ export function RepullSettings({ rooms }: { rooms: { id: string; number: string 
   }
   return <details>
     <summary>Integrationen → Channel Manager → Repull</summary>
-    <SandboxPreview />
+    <BookingImport rooms={rooms} />
     <details>
       <summary>Booking.com · Produktivbetrieb</summary>
     <fieldset disabled={busy} className="stack">
