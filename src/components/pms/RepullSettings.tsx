@@ -92,21 +92,21 @@ export function RepullSettings({ rooms }: { rooms: { id: string; number: string 
       const result = await request({ data: { action, eventId, mapping, token } });
       if (result.url) { window.location.assign(result.url); return; }
       if (!state || action === "enable") setMapping(result.mapping);
-      if (result.listings) setListings(result.listings);
+      if (action === "check" || result.listings) setListings(result.listings);
       setState(result);
       if (state?.pending || state?.errors.length || state?.importError) await router.invalidate();
     } catch (e) {
-      if (action === "check") setListings(null);
+      if (action === "check") {
+        setListings(null);
+        setState(previous => previous && { ...previous, connection: null });
+      }
       setError(errorMessage(e));
     } finally { setBusy(false); }
   }
   return <details>
     <summary>Integrationen → Channel Manager → Repull</summary>
-    <BookingImport rooms={rooms} />
-    <details>
-      <summary>Booking.com · Produktivbetrieb</summary>
     <fieldset disabled={busy} className="stack">
-      <legend>Produktivverwaltung</legend>
+      <legend>Booking.com · Produktivbetrieb</legend>
       {!state && <>
         <label>Verwaltungsschlüssel
           <input type="password" autoComplete="off" value={token} onChange={e => setToken(e.target.value)} />
@@ -117,14 +117,19 @@ export function RepullSettings({ rooms }: { rooms: { id: string; number: string 
         Fünf einzelne Listings überschreiten das Limit. <a href="https://repull.dev/pricing" target="_blank" rel="noreferrer">Tarife prüfen</a></p>
       <p>Booking Connect erteilt volle Anbieterrechte und kann einen bestehenden Channel Manager ersetzen. Das PMS liest ausschließlich Reservierungen und Verbindungsdaten.</p>
       {state && <>
-        <strong>{state.enabled ? "Aktiv" : "Inaktiv"} · Hotel {state.hotel || "fehlt"} · API-Schlüssel {state.configured ? "hinterlegt" : "fehlt"} · Webhook {state.verified ? "geprüft" : "Ping ausstehend"}</strong>
+        <strong>PMS-Abgleich {state.enabled ? "aktiv" : "inaktiv"} · Hotel {state.hotel || "fehlt"} · API-Schlüssel {state.configured ? "hinterlegt" : "fehlt"} · Webhook {state.verified ? "geprüft" : "Ping ausstehend"}</strong>
         <small>Serverkonfiguration über REPULL_API_KEY, REPULL_HOTEL_ID und REPULL_WEBHOOK_SECRET.</small>
         <div className="actions">
-          <button type="button" className="btn" disabled={!state.configured} onClick={() => {
+          <button type="button" className="btn btn-primary" disabled={!state.configured || !state.hotel} onClick={() => void run("check")}>Verbindung prüfen</button>
+          {!state.connection && !listings && <button type="button" className="btn" disabled={!state.configured} onClick={() => {
             if (window.confirm("Tarif und Anbieterwechsel geprüft? Booking Connect mit vollen Anbieterrechten öffnen?")) void run("connect");
-          }}>Booking.com verbinden</button>
-          <button type="button" className="btn" disabled={!state.configured} onClick={() => void run("check")}>Verbindung prüfen</button>
+          }}>Neue Verbindung einrichten</button>}
         </div>
+        {state.connection?.needsMapping && <div className="stack" role="status">
+          <strong>Booking.com ist verbunden. Die Zimmerzuordnung in Repull fehlt.</strong>
+          <p>Ordne die Booking.com-Zimmer in Repull den Listings zu. Prüfe danach hier erneut die Verbindung.</p>
+          {state.connection.fixUrl && <a className="btn" href={state.connection.fixUrl} target="_blank" rel="noreferrer">Zimmer in Repull Connect zuordnen</a>}
+        </div>}
         {listings && <>
           <strong>Verbunden · {listings.length} Listings</strong>
           {rooms.map(room => <label key={room.id}>Zimmer {room.number}
@@ -155,6 +160,9 @@ export function RepullSettings({ rooms }: { rooms: { id: string; number: string 
       {busy && <p role="status">Bitte warten …</p>}
       {error && <p className="banner banner-danger" role="alert">{error}</p>}
     </fieldset>
+    <details>
+      <summary>Sandbox · Testbuchungen</summary>
+      <BookingImport rooms={rooms} />
     </details>
   </details>;
 }

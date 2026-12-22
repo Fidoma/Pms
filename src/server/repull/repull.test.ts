@@ -199,6 +199,20 @@ it("erhält den Gesamtbetrag auch bei nicht teilbaren Centbeträgen", async () =
   expect(item!.unitPrice * item!.quantity / 1000).toBe(22001);
 });
 
+it("erkennt ausstehende Zimmerzuordnung im Live-Format ohne Hotelabruf", async () => {
+  const { manage } = await import("./admin.ts");
+  const input = { action: "check" as const, token: "a".repeat(32), mapping: {} };
+  const fixUrl = "https://connect.repull.dev/api/repull/v1/connect/resume?test=1";
+  const page = (url: string) => Response.json({ data: [
+    { ...fixture.account, externalAccountId: "999", status: "active" },
+    { ...fixture.account, status: "active", action: { reason: "needs_mapping" }, fixUrl: url },
+  ], pagination: { hasMore: false } });
+  api.mockResolvedValueOnce(page(fixUrl)).mockResolvedValueOnce(page("https://example.org/"));
+  expect(await manage(input)).toMatchObject({ connection: { needsMapping: true, fixUrl }, listings: null });
+  expect((await manage(input)).connection?.fixUrl).toBeNull();
+  expect(api).toHaveBeenCalledTimes(2);
+});
+
 it("beschränkt die Aktivierung auf den Administrator und prüft Hotel und Zimmer", async () => {
   const { manage } = await import("./admin.ts");
   const input = { action: "enable" as const, mapping: { [room]: "5" } };

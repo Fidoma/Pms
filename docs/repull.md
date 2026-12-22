@@ -5,7 +5,7 @@ Die Integration ist standardmäßig aus. Sie verarbeitet ein Booking.com-Hotel j
 ## Booking.com aus der Sandbox übernehmen
 
 Mit REPULL_API_KEY in den PMS-Einstellungen unter Integrationen → Channel Manager →
-Repull auf **Buchungen abrufen** klicken. Die [Sandbox](https://repull.dev/docs/agents)
+Repull unter **Sandbox · Testbuchungen** auf **Buchungen abrufen** klicken. Die [Sandbox](https://repull.dev/docs/agents)
 wird beim ersten Abruf geöffnet. Jeder Abruf verwendet genau eine Reservierungsseite
 mit `platform=booking&limit=5`. Repull liefert die spätesten Anreisen zuerst.
 Die fünf zuletzt erstellten Reservierungen sind damit nicht garantiert.
@@ -29,7 +29,7 @@ Das [TypeScript-SDK](https://github.com/ivannikolovbg/repull-sdk) 0.2.107 bietet
 
 1. Datenbank sichern, `bun install --frozen-lockfile`, `bun run db:migrate` und `bun run build` ausführen. Beim Containerstart laufen die Migrationen automatisch. Das PMS benötigt die bestehende Haben-Anbindung für Kundenkontakte.
 2. Im geschützten Server-Environment `REPULL_ADMIN_TOKEN` als eigenen zufälligen Verwaltungsschlüssel mit mindestens 32 Zeichen und `PMS_PUBLIC_URL` als Rückkehradresse setzen. Den Verwaltungsschlüssel nur über HTTPS oder localhost eingeben. Anschließend `REPULL_API_KEY` aus dem Repull-Workspace und `REPULL_HOTEL_ID` als numerische Booking.com-Hotel-ID hinterlegen. Keine Browser- oder Vite-Variablen verwenden. Server nach Änderungen neu starten bzw. App-Container neu erstellen.
-3. Im Belegungsplan **Einstellungen → Integrationen → Channel Manager → Repull** öffnen. Bei bestehender Verbindung direkt **Verbindung prüfen**. Sonst nach Prüfung der Anbieterrechte **Booking.com verbinden**, gehosteten Ablauf abschließen, nach Rückkehr die Einstellungen erneut öffnen und **Verbindung prüfen**. Der Server prüft `connect.list()` auf den aktiven Hotelaccount und liest `hotels.get("booking:<Hotel-ID>")`. Die Rückleitung allein erteilt keine Freigabe.
+3. Im Belegungsplan **Einstellungen → Integrationen → Channel Manager → Repull** öffnen. Unter **Booking.com · Produktivbetrieb** mit dem Verwaltungsschlüssel die Verwaltung öffnen. Bei bestehender Verbindung direkt **Verbindung prüfen**. Meldet Repull eine fehlende Zuordnung, über **Zimmer in Repull Connect zuordnen** die Booking.com-Zimmer mit den passenden Listings verbinden und anschließend erneut prüfen. Den persönlichen Connect-Link vertraulich behandeln. Nur bei fehlender Verbindung nach Prüfung der Anbieterrechte **Neue Verbindung einrichten** wählen. Der Server prüft `connect.list()` auf den aktiven Hotelaccount und liest nach der Zuordnung `hotels.get("booking:<Hotel-ID>")`. Die Rückleitung allein erteilt keine Freigabe.
 4. Über einen separaten öffentlichen HTTPS-Host ausschließlich den Webhook freigeben. Bei Repull ein [Workspace-Webhook-Abonnement](https://repull.dev/docs/manage-webhooks) über `POST /v1/webhooks` mit Bearer-Key einrichten. Kein Booking.com-spezifisches Abonnement verwenden.
 
 ```json

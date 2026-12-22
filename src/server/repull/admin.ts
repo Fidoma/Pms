@@ -5,7 +5,7 @@ import type { command } from "../functions/repull.ts";
 import { db, schema } from "../db.ts";
 import { env } from "../env.ts";
 import { UserError } from "../errors.ts";
-import { configured, connected, connectUrl, fingerprint, hotel, sdk, upcoming } from "./adapter.ts";
+import { configured, bookingConnection, connectUrl, fingerprint, hotel, sdk, upcoming } from "./adapter.ts";
 import { active, configWhere, drain, eventWhere, settings, source } from "./sync.ts";
 
 const { repullConfig: config, repullEvents: events, pmsRooms: rooms } = schema;
@@ -27,7 +27,6 @@ export async function enqueueImport(today: string) {
 }
 
 async function checkHotel() {
-  if (!await connected()) throw new UserError("Keine aktive Booking.com-Verbindung für diese Hotel-ID.");
   const detail = await sdk().hotels.get(source);
   if (!detail.roomTypes?.length || detail.roomTypes.some(t => !t.listingId || !t.unitCount))
     throw new UserError("Zimmerdaten unvollständig. Repull-Import und Tarif prüfen.");
@@ -41,6 +40,7 @@ export async function manage(data: z.output<typeof command>) {
     throw new UserError("Verwaltungsschlüssel fehlt oder ist ungültig.");
   const row = await settings();
   let url = "";
+  let connection: Awaited<ReturnType<typeof bookingConnection>> | null = null;
   let listings: Awaited<ReturnType<typeof checkHotel>> | null = null;
   try {
     switch (data.action) {
@@ -49,13 +49,15 @@ export async function manage(data: z.output<typeof command>) {
         url = await connectUrl(new URL("/", env().PMS_PUBLIC_URL).href);
         break;
       case "check":
-        listings = await checkHotel();
+        connection = await bookingConnection();
+        if (!connection.needsMapping) listings = await checkHotel();
         break;
       case "disable":
         await db.update(config).set({ enabledFor: null }).where(configWhere);
         break;
       case "enable": {
         if (!fingerprint || row?.verified !== fingerprint) throw new UserError("Zuerst Schlüssel, Hotel-ID und signierten Webhook-Ping prüfen.");
+        if ((await bookingConnection()).needsMapping) throw new UserError("Zuerst die Zimmer in Repull Connect zuordnen.");
         listings = await checkHotel();
         const ids = Object.keys(data.mapping);
         const available = await db.select().from(rooms).where(and(isNull(rooms.archivedAt), inArray(rooms.id, ids)));
@@ -86,5 +88,5 @@ export async function manage(data: z.output<typeof command>) {
   const [pending] = await db.select({ n: count() }).from(events).where(and(eventWhere, isNotNull(events.due)));
   return { hotel, configured, verified: Boolean(fingerprint && current?.verified === fingerprint), enabled: active(current),
     mapping: current?.mapping ?? {}, last: current?.lastSuccess ?? null, errors, pending: pending?.n ?? 0,
-    importError: current?.importError ?? false, url, listings };
+    importError: current?.importError ?? false, url, listings, connection };
 }

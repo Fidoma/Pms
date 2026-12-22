@@ -16,9 +16,20 @@ export function sdk() {
     fetch: (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(12000), redirect: "error" }) });
 }
 
-export async function connected() {
-  const connections = await sdk().connect.list();
-  return connections.some(c => c.provider === "booking" && String(c.externalAccountId) === hotel && c.status === "active");
+export async function bookingConnection() {
+  // SDK 0.2.107 declares an array, but live workspaces return a page.
+  const response: unknown = await sdk().connect.list();
+  const connections = z.array(z.object({
+    provider: z.string(), status: z.string(), externalAccountId: z.union([z.string(), z.number()]).nullish(),
+    action: z.object({ reason: z.string().nullish() }).nullish(), fixUrl: z.string().nullish(),
+  })).parse(Array.isArray(response) ? response : z.object({ data: z.array(z.unknown()) }).parse(response).data);
+  const connection = connections.find(c => c.provider === "booking" && String(c.externalAccountId) === hotel && c.status === "active");
+  if (!connection) throw new UserError("Keine aktive Booking.com-Verbindung für diese Hotel-ID.");
+  const needsMapping = connection.action?.reason === "needs_mapping";
+  const url = needsMapping && connection.fixUrl ? URL.parse(connection.fixUrl) : null;
+  const fixUrl = url?.origin === "https://connect.repull.dev" && url.pathname === "/api/repull/v1/connect/resume"
+    && !url.username && !url.password ? url.href : null;
+  return { needsMapping, fixUrl };
 }
 
 export async function connectUrl(redirectUrl: string) {
