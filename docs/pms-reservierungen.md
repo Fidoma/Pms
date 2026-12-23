@@ -54,7 +54,11 @@ Positionsbezeichnung. Zimmer, Personenzahl, Anreise, Abreise und die optionale B
 im Detailfeld darunter. Die Zahl der Übernachtungen zwischen Anreise und Abreise wird
 als Menge übernommen. Der in der Reservierung vereinbarte Preis bleibt der Einzelpreis.
 Danach öffnet **Rechnung anzeigen** die verknüpfte Rechnung. Wird der Rechnungsentwurf
-gelöscht, kann aus der Reservierung wieder eine neue Rechnung erstellt werden.
+gelöscht, kann aus der Reservierung wieder eine neue Rechnung erstellt werden. Mit
+**Jetzt festschreiben** wird der Entwurf ohne Zahlung und ohne automatischen
+E-Mail-Versand abgeschlossen. Die Rechnung bleibt offen; ihr PDF kann anschließend
+angezeigt, gedruckt oder manuell versendet werden. Vor dem Festschreiben fragt das
+PMS noch einmal nach, da die Reservierung danach nicht mehr bearbeitet werden kann.
 
 ## Dauerhaft stornieren
 

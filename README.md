@@ -28,7 +28,8 @@ Rechnungen werden mit `externalSource = pms` und der Reservierungs-ID als
 Nach dem Festschreiben der Rechnung kann die Reservierung nicht mehr geändert werden;
 dafür ist eine Korrektur oder ein Storno in Haben nötig.
 Entwurf und festgeschriebene Rechnung zeigt PMS aus den API-Daten mit Positionen,
-Summen und Zahlungsstand an. Festschreiben, Original-PDF, Versand, Storno und
+Summen und Zahlungsstand an. Ein Entwurf kann im PMS ohne Zahlung und ohne
+automatischen Versand festgeschrieben werden. Original-PDF, Versand, Storno und
 Zahlungsabgleich bleiben in Haben.
 
 ## Kartenterminal

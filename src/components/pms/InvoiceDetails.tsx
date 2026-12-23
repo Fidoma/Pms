@@ -7,6 +7,7 @@ import { formatDate, type DateFormat } from "../../lib/format.ts";
 import { formatEuro } from "../../lib/money.ts";
 import { useAction } from "../../lib/use-action.ts";
 import {
+  finalizePmsInvoice,
   getPmsInvoiceDetails,
   getPmsTerminalPaymentReadiness,
   getPmsTerminalPaymentState,
@@ -63,11 +64,13 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
   const reloadInvoice = useServerFn(getPmsInvoiceDetails);
   const startPayment = useServerFn(startPmsTerminalPayment);
   const refreshPayment = useServerFn(refreshPmsTerminalPayment);
+  const finalizeInvoice = useServerFn(finalizePmsInvoice);
   const action = useAction();
   const [payment, setPayment] = useState<PaymentState | null>(null);
   const [readiness, setReadiness] = useState<PaymentReadiness | null>(null);
   const [choosingPayment, setChoosingPayment] = useState(false);
   const [confirmingPayment, setConfirmingPayment] = useState(false);
+  const [confirmingFinalize, setConfirmingFinalize] = useState(false);
   const [editingAddress, setEditingAddress] = useState(false);
 
   useEffect(() => setCurrentInvoice(invoice), [invoice]);
@@ -124,9 +127,18 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
     await router.invalidate();
   }
 
+  async function finalizeDraft() {
+    await action.run(async () => {
+      const finalized = await finalizeInvoice({ data: { invoiceId: currentInvoice.id } });
+      setCurrentInvoice(finalized);
+      await router.invalidate();
+    }, "Die Rechnung wurde festgeschrieben. Das PDF kann jetzt angezeigt werden.");
+  }
+
   const attempt = payment?.attempt ?? null;
   const unresolved = attempt?.status === "unknown";
   const retryable = attempt && ["cancelled", "failed"].includes(attempt.status);
+  const finalizationBlocked = Boolean(attempt && (activeStatuses.includes(attempt.status) || unresolved || settledStatuses.includes(attempt.status)));
   const terminalReady = payment?.configured && payment.health.available && !payment.blockedByOtherInvoice && readiness?.ready;
   const paymentReady = Boolean(readiness?.ready);
   const terminalHint = !payment?.configured
@@ -191,7 +203,7 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
       {currentInvoice.note && <p className="invoice-copy invoice-note">{currentInvoice.note}</p>}
       <div className="banner">
         {draft
-          ? "Dieser Entwurf kann im PMS per Kartenterminal oder bar bezahlt werden. Nach erfolgreicher Zahlung wird der Zahlungsweg in Haben vermerkt und die Rechnung automatisch festgeschrieben."
+          ? "Dieser Entwurf kann jetzt ohne Zahlung festgeschrieben oder im PMS per Kartenterminal beziehungsweise bar bezahlt werden. Beim Festschreiben wird keine E-Mail versendet."
           : "Die Rechnung ist festgeschrieben. Das Original-PDF wird sicher über das PMS bereitgestellt."}
       </div>
       {payable && payment && !payment.configured && <div className="banner banner-info">Kartenzahlung ist nicht konfiguriert; Barzahlung ist weiterhin möglich.</div>}
@@ -233,6 +245,16 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
             {action.busy || readiness === null ? "Zahlung wird geprüft …" : `Bezahlen – ${formatEuro(amountDue)}`}
           </button>
         )}
+        {draft && currentInvoice.kind === "rechnung" && (
+          <button
+            type="button"
+            className="btn"
+            disabled={action.busy || finalizationBlocked}
+            onClick={() => setConfirmingFinalize(true)}
+          >
+            Jetzt festschreiben
+          </button>
+        )}
         {payable && attempt && (unresolved || activeStatuses.includes(attempt.status)) && (
           <button type="button" className="btn" disabled={action.busy} onClick={() => void refresh()}>
             {action.busy ? "Status wird geprüft …" : "Zahlungsstatus prüfen"}
@@ -253,6 +275,20 @@ export function InvoiceDetails({ invoice, dateFormat }: { invoice: Invoice; date
         onCashPaid={cashPaid}
         onClose={() => setChoosingPayment(false)}
       />
+      <ConfirmDialog
+        open={confirmingFinalize}
+        title="Rechnungsentwurf jetzt festschreiben?"
+        confirmLabel="Jetzt festschreiben"
+        facts={[
+          { label: "Kunde", value: currentInvoice.customer },
+          { label: "Rechnungsbetrag", value: formatEuro(currentInvoice.gross), strong: true },
+        ]}
+        onClose={() => setConfirmingFinalize(false)}
+        onConfirm={() => void finalizeDraft()}
+      >
+        <p>Die Rechnung wird endgültig festgeschrieben und bleibt zunächst offen. Danach kann sie nicht mehr als Entwurf bearbeitet werden.</p>
+        <p>Es wird keine E-Mail versendet. Das PDF steht anschließend zum Anzeigen, Drucken oder manuellen Versenden bereit.</p>
+      </ConfirmDialog>
       <ConfirmDialog
         open={confirmingPayment}
         title={`${draft ? "Rechnungsentwurf" : `Rechnung ${currentInvoice.number}`} am Terminal bezahlen?`}

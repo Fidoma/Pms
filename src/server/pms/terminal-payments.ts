@@ -263,6 +263,20 @@ export async function payInvoiceCash(invoiceId: string, amount: number) {
   return finalizeHabenInvoice(invoice.id);
 }
 
+/** Schreibt einen Entwurf ohne Zahlung und ohne automatischen E-Mail-Versand fest. */
+export async function finalizeInvoiceDraft(invoiceId: string) {
+  const invoice = await getHabenInvoice(invoiceId);
+  if (invoice.status === "final") return invoice;
+  if (invoice.status !== "draft" || invoice.kind !== "rechnung") {
+    throw new UserError("Im PMS können ausschließlich Rechnungsentwürfe festgeschrieben werden.");
+  }
+  const attempt = await latestInvoiceAttempt(invoiceId);
+  if (attempt && !["cancelled", "failed"].includes(attempt.status)) {
+    throw new UserError("Für diese Rechnung besteht bereits ein Terminalzahlungsvorgang. Bitte zuerst den Zahlungsstatus prüfen.");
+  }
+  return finalizeHabenInvoice(invoice.id);
+}
+
 export async function refreshInvoiceTerminalPayment(invoiceId: string) {
   const [attempt] = await db
     .select()

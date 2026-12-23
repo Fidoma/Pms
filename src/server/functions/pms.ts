@@ -9,6 +9,7 @@ import {
   createReservation,
   createRoom,
   defaultScheduleRange,
+  finalizeInvoiceDraft,
   getTourismReport,
   getPmsInvoice,
   getPmsSettings,
@@ -102,6 +103,10 @@ export const startPmsTerminalPayment = createServerFn({ method: "POST" })
 export const payPmsInvoiceCash = createServerFn({ method: "POST" })
   .validator(z.object({ invoiceId: z.uuid(), amount: z.number().int().positive() }))
   .handler(({ data }) => payInvoiceCash(data.invoiceId, data.amount));
+
+export const finalizePmsInvoice = createServerFn({ method: "POST" })
+  .validator(z.object({ invoiceId: z.uuid() }))
+  .handler(({ data }) => finalizeInvoiceDraft(data.invoiceId));
 
 export const refreshPmsTerminalPayment = createServerFn({ method: "POST" })
   .validator(z.object({ invoiceId: z.uuid() }))
