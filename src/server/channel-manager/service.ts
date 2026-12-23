@@ -1,7 +1,8 @@
-import { and, count, desc, eq, gt, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { db, schema } from "../db.ts";
 import { UserError } from "../errors.ts";
 import { acknowledge, configured, inventory, poll, refresh, type Scope } from "./client.ts";
+import { occupiedDuring } from "../pms/availability.ts";
 import { drain } from "./sync.ts";
 
 const {
@@ -33,9 +34,7 @@ export async function occupiedNights(scope: Scope, roomIds: string[], today: str
     .where(
       and(
         inArray(items.roomId, roomIds),
-        isNull(items.canceledAt),
-        gt(items.departureDate, today),
-        eq(reservations.status, "confirmed"),
+        occupiedDuring(today),
         or(isNull(reservations.externalSource), ne(reservations.externalSource, "booking:" + scope.hotel)),
       ),
     );

@@ -11,6 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TerminalzahlungenRouteImport } from './routes/terminalzahlungen'
+import { Route as ApiV1AvailabilityRouteImport } from './routes/api/v1/availability'
+import { Route as ApiV1HomepageBookingsRouteImport } from './routes/api/v1/homepage-bookings'
+import { Route as ApiV1HomepagePaypalRouteImport } from './routes/api/v1/homepage-paypal'
 import { Route as ApiV1ReservationImportsRouteImport } from './routes/api/v1/reservation-imports'
 import { Route as ApiV1InvoicesInvoiceIdPdfRouteImport } from './routes/api/v1/invoices/$invoiceId/pdf'
 
@@ -22,6 +25,21 @@ const IndexRoute = IndexRouteImport.update({
 const TerminalzahlungenRoute = TerminalzahlungenRouteImport.update({
   id: '/terminalzahlungen',
   path: '/terminalzahlungen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1AvailabilityRoute = ApiV1AvailabilityRouteImport.update({
+  id: '/api/v1/availability',
+  path: '/api/v1/availability',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1HomepageBookingsRoute = ApiV1HomepageBookingsRouteImport.update({
+  id: '/api/v1/homepage-bookings',
+  path: '/api/v1/homepage-bookings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1HomepagePaypalRoute = ApiV1HomepagePaypalRouteImport.update({
+  id: '/api/v1/homepage-paypal',
+  path: '/api/v1/homepage-paypal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiV1ReservationImportsRoute = ApiV1ReservationImportsRouteImport.update({
@@ -39,12 +57,18 @@ const ApiV1InvoicesInvoiceIdPdfRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/terminalzahlungen': typeof TerminalzahlungenRoute
+  '/api/v1/availability': typeof ApiV1AvailabilityRoute
+  '/api/v1/homepage-bookings': typeof ApiV1HomepageBookingsRoute
+  '/api/v1/homepage-paypal': typeof ApiV1HomepagePaypalRoute
   '/api/v1/reservation-imports': typeof ApiV1ReservationImportsRoute
   '/api/v1/invoices/$invoiceId/pdf': typeof ApiV1InvoicesInvoiceIdPdfRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/terminalzahlungen': typeof TerminalzahlungenRoute
+  '/api/v1/availability': typeof ApiV1AvailabilityRoute
+  '/api/v1/homepage-bookings': typeof ApiV1HomepageBookingsRoute
+  '/api/v1/homepage-paypal': typeof ApiV1HomepagePaypalRoute
   '/api/v1/reservation-imports': typeof ApiV1ReservationImportsRoute
   '/api/v1/invoices/$invoiceId/pdf': typeof ApiV1InvoicesInvoiceIdPdfRoute
 }
@@ -52,6 +76,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/terminalzahlungen': typeof TerminalzahlungenRoute
+  '/api/v1/availability': typeof ApiV1AvailabilityRoute
+  '/api/v1/homepage-bookings': typeof ApiV1HomepageBookingsRoute
+  '/api/v1/homepage-paypal': typeof ApiV1HomepagePaypalRoute
   '/api/v1/reservation-imports': typeof ApiV1ReservationImportsRoute
   '/api/v1/invoices/$invoiceId/pdf': typeof ApiV1InvoicesInvoiceIdPdfRoute
 }
@@ -60,18 +87,27 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/terminalzahlungen'
+    | '/api/v1/availability'
+    | '/api/v1/homepage-bookings'
+    | '/api/v1/homepage-paypal'
     | '/api/v1/reservation-imports'
     | '/api/v1/invoices/$invoiceId/pdf'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/terminalzahlungen'
+    | '/api/v1/availability'
+    | '/api/v1/homepage-bookings'
+    | '/api/v1/homepage-paypal'
     | '/api/v1/reservation-imports'
     | '/api/v1/invoices/$invoiceId/pdf'
   id:
     | '__root__'
     | '/'
     | '/terminalzahlungen'
+    | '/api/v1/availability'
+    | '/api/v1/homepage-bookings'
+    | '/api/v1/homepage-paypal'
     | '/api/v1/reservation-imports'
     | '/api/v1/invoices/$invoiceId/pdf'
   fileRoutesById: FileRoutesById
@@ -79,6 +115,9 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   TerminalzahlungenRoute: typeof TerminalzahlungenRoute
+  ApiV1AvailabilityRoute: typeof ApiV1AvailabilityRoute
+  ApiV1HomepageBookingsRoute: typeof ApiV1HomepageBookingsRoute
+  ApiV1HomepagePaypalRoute: typeof ApiV1HomepagePaypalRoute
   ApiV1ReservationImportsRoute: typeof ApiV1ReservationImportsRoute
   ApiV1InvoicesInvoiceIdPdfRoute: typeof ApiV1InvoicesInvoiceIdPdfRoute
 }
@@ -97,6 +136,27 @@ declare module '@tanstack/react-router' {
       path: '/terminalzahlungen'
       fullPath: '/terminalzahlungen'
       preLoaderRoute: typeof TerminalzahlungenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/availability': {
+      id: '/api/v1/availability'
+      path: '/api/v1/availability'
+      fullPath: '/api/v1/availability'
+      preLoaderRoute: typeof ApiV1AvailabilityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/homepage-bookings': {
+      id: '/api/v1/homepage-bookings'
+      path: '/api/v1/homepage-bookings'
+      fullPath: '/api/v1/homepage-bookings'
+      preLoaderRoute: typeof ApiV1HomepageBookingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/homepage-paypal': {
+      id: '/api/v1/homepage-paypal'
+      path: '/api/v1/homepage-paypal'
+      fullPath: '/api/v1/homepage-paypal'
+      preLoaderRoute: typeof ApiV1HomepagePaypalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/v1/reservation-imports': {
@@ -119,6 +179,9 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   TerminalzahlungenRoute: TerminalzahlungenRoute,
+  ApiV1AvailabilityRoute: ApiV1AvailabilityRoute,
+  ApiV1HomepageBookingsRoute: ApiV1HomepageBookingsRoute,
+  ApiV1HomepagePaypalRoute: ApiV1HomepagePaypalRoute,
   ApiV1ReservationImportsRoute: ApiV1ReservationImportsRoute,
   ApiV1InvoicesInvoiceIdPdfRoute: ApiV1InvoicesInvoiceIdPdfRoute,
 }

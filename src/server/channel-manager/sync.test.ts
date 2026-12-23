@@ -309,3 +309,26 @@ it("speichert drei von zwanzig Zimmern und respektiert sie beim Abruf und bei de
   await expect(save(picked)).rejects.toThrow("archiviert");
   await expect(service.ingest(feed)).rejects.toThrow("archiviert");
 });
+
+it("sperrt Booking.com-Zimmer für die Homepage bis zur Stornierung, ohne sie doppelt zu melden", async () => {
+  const { homepageAdapter } = await import("./homepage.ts");
+  const homepageToken = randomUUID();
+  const availability = homepageAdapter(database, homepageToken);
+  const arrival = "2090-03-01";
+  const departure = "2090-03-03";
+  const request = new Request(`https://example.invalid/api/v1/availability?arrival=${arrival}&departure=${departure}&guests=2&quantity=1`, {
+    headers: { authorization: "Bearer " + homepageToken },
+  });
+  const offers = async () => (await availability(request)).json();
+  await database.insert(schema.pmsRoomRates).values({ roomId: room, occupancy: 2, unitPrice: 8800 });
+  const free = [{ capacity: 2, nightly: [null, 8800, null] }];
+  expect(await offers()).toEqual(free);
+  expect(api).not.toHaveBeenCalled();
+  Object.assign(remote, { checkIn: arrival, checkOut: departure });
+  await deliver();
+  expect(await offers()).toEqual([]);
+  expect(await service.occupiedNights(scope, [room], arrival)).toEqual({});
+  remote.status = "cancelled";
+  await deliver("reservation.cancelled");
+  expect(await offers()).toEqual(free);
+});

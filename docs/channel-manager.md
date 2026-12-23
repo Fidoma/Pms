@@ -1,6 +1,12 @@
-# Booking.com über den lokalen Channel Manager
+# Buchungskanäle im PMS
 
-Die PMS-Einstellungen zeigen **Booking.com · Channel Manager** und **Jetzt synchronisieren**. Die Kommunikation für Buchungskanäle erfolgt ausschließlich vom PMS-Server zum separaten Channel Manager. Beide Container benötigen das gemeinsame Docker-Netz `pms-services`. In der Entwicklung verwenden wir `compose.yml` und `compose.dev.yml`. Auf dem Produktivserver muss der PMS-Container ebenfalls mit diesem Netzwerk verbunden sein.
+## Homepage
+
+Der [Homepage-Adapter](zimmerverfuegbarkeit.md) beantwortet eingehende Verfügbarkeitsanfragen direkt aus dem PMS-Bestand. Er benötigt weder die Booking.com-Zimmerzuordnung noch einen laufenden Abruf beim externen Channel Manager. Beide Kanäle werten dieselben bestätigten, nicht stornierten Positionen aus. Die Homepage berücksichtigt auch importierte Booking.com-Aufenthalte. Beim Rückmelden an Booking.com bleiben die eigenen Buchungen dieses Hotels ausgenommen.
+
+## Booking.com über den lokalen Channel Manager
+
+Die PMS-Einstellungen zeigen **Booking.com · Channel Manager** und **Jetzt synchronisieren**. Die Kommunikation für Booking.com erfolgt ausschließlich vom PMS-Server zum separaten Channel Manager. Beide Container benötigen das gemeinsame Docker-Netz `pms-services`. In der Entwicklung verwenden wir `compose.yml` und `compose.dev.yml`. Auf dem Produktivserver muss der PMS-Container ebenfalls mit diesem Netzwerk verbunden sein.
 
 | PMS-Variable | Wert |
 | --- | --- |

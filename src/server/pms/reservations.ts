@@ -62,12 +62,19 @@ export async function listReservations() {
         source: schema.pmsReservations.source,
         contactId: schema.pmsReservations.contactId,
         invoiceId: schema.pmsReservations.invoiceId,
+        homepageTotal: schema.homepageOrders.totalCents,
+        paypalPaidAt: schema.homepageOrders.paidAt,
+        paypalStarted: schema.homepageOrders.captureStartedAt,
+        paypalCapture: schema.homepageOrders.paypalCapture,
+        confirmationSentAt: schema.homepageOrders.mailedAt,
+        confirmationPending: sql<boolean>`${schema.homepageOrders.nextMailAt} is not null`,
         invoiceSyncPending: schema.pmsReservations.invoiceSyncPending,
         invoiceSyncError: schema.pmsReservations.invoiceSyncError,
         status: schema.pmsReservations.status,
         canceledAt: schema.pmsReservations.canceledAt,
       })
-      .from(schema.pmsReservations),
+      .from(schema.pmsReservations)
+      .leftJoin(schema.homepageOrders,eq(schema.homepageOrders.reservationId,schema.pmsReservations.id)),
     db
       .select({
         id: schema.pmsReservationItems.id,
@@ -231,30 +238,33 @@ async function nextBookingNumber(tx: Tx) {
 export async function createReservation(actor: string, input: ReservationInput, source?: ReservationSource) {
   const values = reservationInputSchema.parse(input);
   await validateReferences(values);
-  return translateOverlap(() =>
-    withActor(actor, async (tx) => {
-      const first = values.items[0]!;
-      const id = randomUUID();
-      const bookingNumber = values.source && values.bookingNumber ? values.bookingNumber : await nextBookingNumber(tx);
-      const [row] = await tx
-        .insert(schema.pmsReservations)
-        .values({
-          id,
-          bookingNumber,
-          contactId: values.contactId,
-          roomId: first.roomId,
-          arrivalDate: first.arrivalDate,
-          departureDate: first.departureDate,
-          note: first.description,
-          source: values.source,
-          externalSource: source?.externalSource,
-          externalId: source?.externalId,
-        })
-        .returning();
-      await tx.insert(schema.pmsReservationItems).values(itemRows(row!.id, values.items));
-      return { ...row!, items: values.items };
-    }),
-  );
+  return translateOverlap(() => withActor(actor, tx => insertReservation(tx, values, source)));
+}
+
+/** Call inside the transaction that validated the room allocation and resolved the contact. */
+export async function insertReservation(
+  tx: Tx, values: z.output<typeof reservationInputSchema>, source?: ReservationSource,
+) {
+  const first = values.items[0]!;
+  const id = randomUUID();
+  const bookingNumber = values.source && values.bookingNumber ? values.bookingNumber : await nextBookingNumber(tx);
+  const [row] = await tx
+    .insert(schema.pmsReservations)
+    .values({
+      id,
+      bookingNumber,
+      contactId: values.contactId,
+      roomId: first.roomId,
+      arrivalDate: first.arrivalDate,
+      departureDate: first.departureDate,
+      note: first.description,
+      source: values.source,
+      externalSource: source?.externalSource,
+      externalId: source?.externalId,
+    })
+    .returning();
+  await tx.insert(schema.pmsReservationItems).values(itemRows(row!.id, values.items));
+  return { ...row!, items: values.items };
 }
 
 async function editableReservation(id: string) {

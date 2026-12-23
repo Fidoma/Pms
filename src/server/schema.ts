@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { BookingSource } from "../lib/reservation-source.ts";
-import { boolean, check, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 // Keep the existing table names so imported bookings and their deduplication history survive the cutover.
 export const channelConfig = pgTable("repull_config", {
@@ -218,3 +218,19 @@ export const pmsTourismCountryValues = pgTable("pms_tourism_country_values", {
   arrivals: integer("arrivals").notNull().default(0),
   overnightStays: integer("overnight_stays").notNull().default(0),
 }, (table) => [primaryKey({ columns: [table.reportId, table.countryKey] })]);
+
+// One confirmation and at most one PayPal order per direct reservation.
+export const homepageOrders = pgTable("pms_homepage_orders", {
+  reservationId: uuid("reservation_id").primaryKey().references(() => pmsReservations.id, {onDelete:"cascade"}),
+  checkoutKey: uuid("checkout_key").notNull().defaultRandom().unique(),
+  totalCents: bigint("total_cents",{mode:"number"}).notNull(),
+  mail: jsonb("mail").$type<{to:string;body:string}>(),
+  mailAttempts: integer("mail_attempts").notNull().default(0),
+  nextMailAt: timestamp("next_mail_at",{withTimezone:true}).defaultNow(),
+  mailedAt: timestamp("mailed_at",{withTimezone:true}),
+  paypalOrder: text("paypal_order").unique(),
+  paypalCapture: text("paypal_capture").unique(),
+  captureStartedAt: timestamp("capture_started_at",{withTimezone:true}),
+  paidAt: timestamp("paid_at",{withTimezone:true}),
+  createdAt: timestamp("created_at",{withTimezone:true}).notNull().defaultNow(),
+}, t=>[index("pms_homepage_mail_due").on(t.nextMailAt)]);

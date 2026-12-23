@@ -56,7 +56,7 @@ export function ReservationDetails({
         </div>
         <div>
           <dt>Buchungsquelle</dt>
-          <dd>{reservation.source === null ? "Lokal" : sourceLabels[reservation.source]}</dd>
+          <dd>{reservation.homepageTotal!==null?"Homepage":reservation.source === null ? "Lokal" : sourceLabels[reservation.source]}</dd>
         </div>
         <div>
           <dt>Gast</dt>
@@ -75,9 +75,15 @@ export function ReservationDetails({
           <dd>{formatEuro(total)}</dd>
         </div>
         <div>
-          <dt>Zahlungsstatus</dt>
+          <dt>Rechnungsstatus</dt>
           <dd>{billingStatus ?? (reservation.invoiceId ? "Entwurf" : "Nicht berechnet")}</dd>
         </div>
+        {reservation.homepageTotal!==null && <>
+          <div><dt>Bestätigungsmail</dt><dd>{reservation.confirmationSentAt?"Versendet":reservation.confirmationPending?"Versand ausstehend":"Nicht versendet"}</dd></div>
+          <div><dt>PayPal</dt><dd>{reservation.paypalPaidAt?
+            <>Bezahlt · {formatEuro(reservation.homepageTotal)} · {reservation.paypalCapture}</>:
+            reservation.paypalCapture?.startsWith("sandbox:")?"Testzahlung · Betrag noch offen":reservation.paypalStarted?"Zahlung prüfen · nicht erneut kassieren":"Keine Onlinezahlung"}</dd></div>
+        </>}
       </dl>
       <div className="reservation-detail-items">
         {reservation.items.map((item) => (

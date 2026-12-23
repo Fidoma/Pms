@@ -132,3 +132,7 @@ Ausnahme ist das ausdrücklich gestartete, einmalige Importscript.
 ## Buchungskanäle
 
 [Einrichtung und Datenfluss des lokalen Channel Managers](docs/channel-manager.md)
+
+[Homepage-Adapter für die Zimmerverfügbarkeit](docs/zimmerverfuegbarkeit.md)
+
+[Bestätigungsmails und optionale PayPal-Zahlung einrichten](docs/zimmerverfuegbarkeit.md#einrichtung-von-bestätigungsmail-und-paypal)
