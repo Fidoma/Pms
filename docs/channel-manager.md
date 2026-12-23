@@ -11,7 +11,7 @@ Das Token auf beiden Seiten setzen und die Container neu erstellen. Es gehört w
 
 ## Datenfluss
 
-Der Channel Manager verwaltet den Anbieterzugang, die externe Hotel-ID, die Zimmerkategorie und ihre PMS-Zimmernummern. Die aktuelle Installation unterstützt eine Booking.com-Kategorie. Das PMS übersetzt die Zimmernummern in aktive interne Zimmer-IDs. Bei unbekannten oder doppelten Zimmern stoppt der Abgleich.
+Der Channel Manager verwaltet den Anbieterzugang, die externe Hotel-ID und die Zimmerkategorie. Die aktuelle Installation unterstützt eine Booking.com-Kategorie. Unter **Einstellungen → Zimmer für Booking.com** genau so viele aktive Zimmer auswählen, wie das Listing Einheiten hat, und speichern. Die Zahl der an einem bestimmten Tag freien Zimmer ändert diese Vorgabe nicht. Das PMS speichert die internen Zimmer-IDs. Nur diese Zimmer zählen für neue Buchungszuweisungen und den Belegungsabgleich. Bestehende Reservierungen bleiben unverändert. Bei fehlenden oder archivierten Zimmern die Zuordnung aktualisieren.
 
 Der Server sendet authentifizierte POST-Anfragen an die interne Schnittstelle. Beim Öffnen der Einstellungen prüft er die Verbindung. Beim manuellen Abgleich liest der Manager alle Seiten der noch laufenden und zukünftigen Buchungen. Die Verarbeitung erfolgt in Gruppen von bis zu 30 Aufträgen. Der PMS-Server fragt alle 30 Sekunden lokal nach neuen Ereignissen und verarbeitet fällige Aufträge. Im Leerlauf erfolgt dafür kein Anbieterabruf. Bei Verbindungsfehlern bleiben bereits gespeicherte Aufträge erhalten.
 

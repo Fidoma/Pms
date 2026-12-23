@@ -1,4 +1,4 @@
-import { ChannelManagerSettings } from "./ChannelManagerSettings.tsx";
+import { ChannelManagerSettings, type RoomSelection } from "./ChannelManagerSettings.tsx";
 import { formatEuro } from "../../lib/money.ts";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -30,16 +30,20 @@ export function PmsSettingsForm({
   const [dateFormat, setDateFormat] = useState<DateFormat>(options.dateFormat);
   const [scrollDays, setScrollDays] = useState(options.scrollDays);
   const [bookingNumberFormat, setBookingNumberFormat] = useState(options.bookingNumberFormat);
+  const [selection, setSelection] = useState<RoomSelection>();
+  const incomplete = selection && selection.roomIds.length !== selection.units;
   const [busy, setBusy] = useState(false);
   const [restoringRoomId, setRestoringRoomId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (incomplete || busy) return;
     setBusy(true);
     setError(null);
     try {
-      await save({ data: { defaultArticleId: defaultArticleId || null, dateFormat, scrollDays, bookingNumberFormat } });
+      const channelRooms = selection && { hotel: selection.hotel, listing: selection.listing, roomIds: selection.roomIds };
+      await save({ data: { defaultArticleId: defaultArticleId || null, dateFormat, scrollDays, bookingNumberFormat, channelRooms } });
       await router.invalidate();
       onDone({ tone: "ok", text: "PMS-Einstellungen gespeichert." });
     } catch (cause) {
@@ -113,7 +117,7 @@ export function PmsSettingsForm({
           />
         )}
       </Field>
-      <ChannelManagerSettings />
+      <ChannelManagerSettings rooms={options.rooms} selection={selection} onChange={setSelection} disabled={busy} />
       <section className="pms-settings-archived" aria-labelledby="pms-settings-archived-title">
         <h3 id="pms-settings-archived-title">Archivierte Zimmer</h3>
         {archivedRooms.length === 0 ? (
@@ -152,7 +156,7 @@ export function PmsSettingsForm({
         </div>
       )}
       <div className="actions form-footer">
-        <button type="submit" className="btn btn-primary" disabled={busy}>
+        <button type="submit" className="btn btn-primary" disabled={busy || incomplete}>
           Speichern
         </button>
         <button type="button" className="btn" disabled={busy} onClick={() => onDone(null)}>

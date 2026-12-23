@@ -49,25 +49,37 @@ export async function occupiedNights(scope: Scope, roomIds: string[], today: str
   return counts;
 }
 
-async function resolveRooms(feed: Awaited<ReturnType<typeof poll>>) {
+type Feed = Awaited<ReturnType<typeof poll>>;
+
+async function selectedRooms({ hotel, listing }: Scope) {
+  const [row] = await db.select({ mapping: config.mapping }).from(config).where(eq(config.hotel, hotel));
+  return Object.entries(row?.mapping ?? {})
+    .filter(([, id]) => id === listing)
+    .map(([id]) => id);
+}
+
+export async function roomSelection() {
+  const { hotel, listing, name, units } = await poll();
+  return { hotel, listing, name, units, roomIds: await selectedRooms({ hotel, listing }) };
+}
+
+async function resolveRooms(feed: Feed) {
+  const ids = await selectedRooms(feed);
+  if (ids.length !== feed.units)
+    throw new UserError(`Bitte genau ${feed.units} Zimmer für das Booking.com-Listing auswählen.`);
   const available = await db
     .select({ id: rooms.id })
     .from(rooms)
-    .where(and(isNull(rooms.archivedAt), inArray(rooms.number, feed.rooms)));
-  if (available.length !== feed.rooms.length || new Set(feed.rooms).size !== feed.rooms.length)
-    throw new UserError("Zimmerzuordnung im Channel Manager prüfen. Ein Zimmer fehlt, ist doppelt oder archiviert.");
-  return available.map((room) => room.id);
+    .where(and(isNull(rooms.archivedAt), inArray(rooms.id, ids)));
+  if (available.length !== ids.length)
+    throw new UserError("Ein zugeordnetes Zimmer fehlt oder ist archiviert. Bitte die Zimmerauswahl aktualisieren.");
+  return ids;
 }
 
-export async function ingest(feed: Awaited<ReturnType<typeof poll>>) {
+export async function ingest(feed: Feed) {
   const { hotel, listing } = feed;
   const scope = { hotel, listing };
   const roomIds = await resolveRooms(feed);
-  const mapping = Object.fromEntries(roomIds.map((id) => [id, listing]));
-  await db
-    .insert(config)
-    .values({ hotel, mapping })
-    .onConflictDoUpdate({ target: config.hotel, set: { mapping }, setWhere: ne(config.mapping, mapping) });
   if (feed.events.length) {
     await db
       .insert(events)

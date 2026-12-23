@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
@@ -33,7 +34,7 @@ const api = vi.fn(async (url: string, init: RequestInit) => {
   expect(url).toBe(endpoint);
   expect(new Headers(init.headers).get("authorization")).toBe("Bearer " + token);
   const input = JSON.parse(String(init.body));
-  if (input.action === "poll") return Response.json({ ...scope, rooms: ["101"], events: [] });
+  if (input.action === "poll") return Response.json({ ...scope, units: 1, name: "Standard", events: [] });
   if (input.action === "sync" || input.action === "status") return Response.json({ ids: ["77", "77"], webhook: false });
   if (input.action === "ack" || input.action === "inventory") return Response.json({ ok: true });
   return Response.json(remote);
@@ -66,11 +67,11 @@ beforeAll(async () => {
   const sync = await import("./sync.ts");
   processNext = () => sync.processNext(scope);
   service = await import("./service.ts");
-  await database.insert(schema.pmsRooms).values({ id: room, number: "101", capacity: 2 });
 }, 30000);
 
 beforeEach(async () => {
-  await pg.exec("TRUNCATE repull_config, repull_events, pms_reservation_items, pms_reservations CASCADE");
+  await pg.exec("TRUNCATE repull_config, repull_events, pms_reservation_items, pms_reservations, pms_rooms CASCADE");
+  await database.insert(schema.pmsRooms).values({ id: room, number: "101", capacity: 2 });
   await database.insert(schema.channelConfig).values({ hotel, mapping: { [room]: "5" } });
   remote = { ...fixture };
   api.mockClear();
@@ -87,7 +88,7 @@ async function send(
     "reservation.created" | "reservation.updated" | "reservation.cancelled" | "internal-cancel" = "reservation.created",
   eventId = randomUUID(),
 ) {
-  await service.ingest({ ...scope, rooms: ["101"], events: [{ kind, eventId, remoteId: remote.id }] });
+  await service.ingest({ ...scope, units: 1, name: "Standard", events: [{ kind, eventId, remoteId: remote.id }] });
 }
 async function deliver(event?: Parameters<typeof send>[0]) {
   await send(event);
@@ -254,9 +255,57 @@ it("nutzt bei belegtem Zimmer ein freies Zimmer der gleichen Kategorie", async (
   remote.id = "78";
   await service.ingest({
     ...scope,
-    rooms: ["101", "102"],
+    units: 2,
+    name: "Standard",
     events: [{ eventId: randomUUID(), kind: "reservation.created", remoteId: remote.id }],
   });
   await processNext();
   expect((await bookings()).map((b) => b.roomId).sort()).toEqual([room, second].sort());
+});
+
+it("speichert drei von zwanzig Zimmern und respektiert sie beim Abruf und bei der Belegung", async () => {
+  const { savePmsSettings } = await import("../pms/settings.ts");
+  const { createReservation } = await import("../pms/reservations.ts");
+  const extra = Array.from({ length: 19 }, (_, i) => ({ id: randomUUID(), number: String(201 + i), capacity: 2 }));
+  await database.insert(schema.pmsRooms).values(extra);
+  const picked = [extra[2]!.id, extra[8]!.id, extra[17]!.id];
+  const feed = { ...scope, units: 3, name: "Standard", events: [] };
+  const save = (roomIds: string[]) => {
+    api.mockResolvedValueOnce(Response.json(feed));
+    return savePmsSettings("local", {
+      defaultArticleId: null,
+      dateFormat: "DD.MM.YYYY",
+      scrollDays: 0,
+      bookingNumberFormat: "PMS-yyyy-0001",
+      channelRooms: { ...scope, roomIds },
+    });
+  };
+  await expect(save(picked.slice(1))).rejects.toThrow("genau 3");
+  await expect(save([...picked, room])).rejects.toThrow("genau 3");
+  await expect(save([room, room, room])).rejects.toThrow("genau 3");
+  await expect(save([room, picked[0]!, randomUUID()])).rejects.toThrow("fehlt");
+  await save(picked);
+  await database.update(schema.pmsRooms).set({ number: "301" }).where(eq(schema.pmsRooms.id, picked[0]!));
+  const mapped = await service.ingest(feed);
+  expect(mapped.sort()).toEqual([...picked].sort());
+  await createReservation("local", {
+    contactId: guest,
+    items: [room, picked[0]!].map((roomId) => ({
+      roomId,
+      occupancy: 1,
+      quantity: 2000,
+      arrivalDate: fixture.checkIn,
+      departureDate: fixture.checkOut,
+    })),
+  });
+  expect(await service.occupiedNights(scope, mapped, "2027-01-01")).toEqual({ "2027-03-01": 1, "2027-03-02": 1 });
+  await service.ingest({
+    ...feed,
+    events: [{ kind: "reservation.created", remoteId: fixture.id, eventId: randomUUID() }],
+  });
+  await processNext();
+  expect(picked.slice(1)).toContain((await bookings()).find((b) => b.externalId === fixture.id)?.roomId);
+  await database.update(schema.pmsRooms).set({ archivedAt: new Date() }).where(eq(schema.pmsRooms.id, picked[2]!));
+  await expect(save(picked)).rejects.toThrow("archiviert");
+  await expect(service.ingest(feed)).rejects.toThrow("archiviert");
 });

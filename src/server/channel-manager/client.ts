@@ -14,7 +14,8 @@ const event = z.object({
 const feed = z.object({
   hotel: numeric,
   listing: numeric,
-  rooms: z.array(z.string().min(1)).min(1),
+  units: z.number().int().positive(),
+  name: z.string().min(1),
   events: z.array(event).max(100),
 });
 const snapshot = z.object({
