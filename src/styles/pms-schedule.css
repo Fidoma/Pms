@@ -349,7 +349,7 @@
   .reservation-filters { grid-template-columns: 1fr; }
 }
 
-.repull-settings { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
-.repull-settings > div { display: grid; flex: 1 1 180px; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
-.repull-settings small { color: var(--status-ink); }
-.repull-settings button { margin-left: auto; }
+.channel-manager-settings { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+.channel-manager-settings > div { display: grid; flex: 1 1 180px; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.channel-manager-settings small { color: var(--status-ink); }
+.channel-manager-settings button { margin-left: auto; }

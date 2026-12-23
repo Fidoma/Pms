@@ -1,8 +1,9 @@
 import entry from "@tanstack/react-start/server-entry";
-import { drain } from "./server/repull/sync.ts";
+import { tick } from "./server/channel-manager/service.ts";
 
-if (process.env.REPULL_API_KEY && process.env.REPULL_MODE === "live") {
-  const timer = setInterval(() => void drain(), 15000);
+if (process.env.CHANNEL_MANAGER_URL && process.env.CHANNEL_MANAGER_TOKEN) {
+  tick();
+  const timer = setInterval(tick, 30000);
   timer.unref();
   import.meta.hot?.dispose(() => clearInterval(timer));
 }

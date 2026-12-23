@@ -8,7 +8,6 @@
         "@fontsource/ibm-plex-mono": "5.2.7",
         "@fontsource/ibm-plex-sans": "5.2.7",
         "@phosphor-icons/react": "2.1.10",
-        "@repull/sdk": "0.2.107",
         "@tanstack/react-router": "1.170.41",
         "@tanstack/react-start": "1.168.60",
         "@vitejs/plugin-react": "6.1.1",
@@ -238,9 +237,7 @@
 
     "@phosphor-icons/react": ["@phosphor-icons/react@2.1.10", "", { "peerDependencies": { "react": ">= 16.8", "react-dom": ">= 16.8" } }, "sha512-vt8Tvq8GLjheAZZYa+YG/pW7HDbov8El/MANW8pOAz4eGxrwhnbfrQZq0Cp4q8zBEu8NIhHdnr+r8thnfRSNYA=="],
 
-    "@repull/sdk": ["@repull/sdk@0.2.107", "", { "dependencies": { "@repull/types": "0.2.107" } }, "sha512-V1cbkPIw3JpwnmOvpEhk6khyJfBGn9lanMQiUHwdBS0z625A1lY8OTbuZ2wn+UCV6QXHyR2JiFhWv8inzoSeNQ=="],
 
-    "@repull/types": ["@repull/types@0.2.107", "", {}, "sha512-liyS92KaocuNpdzIYsH+mNGYoHmniBRS0wl5dvaT7GQIaq1U1QMsV3TmcRswGmn6rpIqSC1JU5I2kBybhQIg7g=="],
 
     "@rolldown/binding-android-arm-eabi": ["@rolldown/binding-android-arm-eabi@1.2.19", "", { "os": "android", "cpu": "arm" }, "sha512-e+Ebe0WT+9tbXmNKPIiC8YrWAHYwug3m6i4p3rZGGulfZri1jtI4HslT+OZnFf/OIHowWF71DTlHwXBP2SiA7A=="],
 

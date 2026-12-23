@@ -1,4 +1,4 @@
-import { repullAlerts } from "../server/functions/repull.ts";
+import { channelManagerAlerts } from "../server/functions/channel-manager.ts";
 import { createFileRoute, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState } from "react";
@@ -55,7 +55,7 @@ export const Route = createFileRoute("/")({
       getPmsInvoices(),
       getPmsTourismReport({ data: tourismPeriod }),
       getIntegrationConfig(),
-      repullAlerts(),
+      channelManagerAlerts(),
     ]);
     return { schedule, options, reservations, rooms, invoices, tourism, tourismPeriod, integration, alerts, currentDay };
   },

@@ -2,7 +2,8 @@ import { sql } from "drizzle-orm";
 import type { BookingSource } from "../lib/reservation-source.ts";
 import { boolean, check, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
-export const repullConfig = pgTable("repull_config", {
+// Keep the existing table names so imported bookings and their deduplication history survive the cutover.
+export const channelConfig = pgTable("repull_config", {
   hotel: text("hotel").primaryKey(),
   mapping: jsonb("mapping").$type<Record<string, string>>().notNull().default({}),
   verified: text("verified"),
@@ -11,7 +12,7 @@ export const repullConfig = pgTable("repull_config", {
   importError: boolean("import_error").notNull().default(false),
 });
 
-export const repullEvents = pgTable("repull_events", {
+export const channelEvents = pgTable("repull_events", {
   eventId: text("event_id").primaryKey(),
   hotel: text("hotel").notNull(),
   kind: text("kind").notNull(),

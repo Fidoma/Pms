@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TerminalzahlungenRouteImport } from './routes/terminalzahlungen'
 import { Route as ApiV1ReservationImportsRouteImport } from './routes/api/v1/reservation-imports'
-import { Route as ApiWebhooksRepullRouteImport } from './routes/api/webhooks/repull'
 import { Route as ApiV1InvoicesInvoiceIdPdfRouteImport } from './routes/api/v1/invoices/$invoiceId/pdf'
 
 const IndexRoute = IndexRouteImport.update({
@@ -30,11 +29,6 @@ const ApiV1ReservationImportsRoute = ApiV1ReservationImportsRouteImport.update({
   path: '/api/v1/reservation-imports',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiWebhooksRepullRoute = ApiWebhooksRepullRouteImport.update({
-  id: '/api/webhooks/repull',
-  path: '/api/webhooks/repull',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiV1InvoicesInvoiceIdPdfRoute =
   ApiV1InvoicesInvoiceIdPdfRouteImport.update({
     id: '/api/v1/invoices/$invoiceId/pdf',
@@ -46,14 +40,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/terminalzahlungen': typeof TerminalzahlungenRoute
   '/api/v1/reservation-imports': typeof ApiV1ReservationImportsRoute
-  '/api/webhooks/repull': typeof ApiWebhooksRepullRoute
   '/api/v1/invoices/$invoiceId/pdf': typeof ApiV1InvoicesInvoiceIdPdfRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/terminalzahlungen': typeof TerminalzahlungenRoute
   '/api/v1/reservation-imports': typeof ApiV1ReservationImportsRoute
-  '/api/webhooks/repull': typeof ApiWebhooksRepullRoute
   '/api/v1/invoices/$invoiceId/pdf': typeof ApiV1InvoicesInvoiceIdPdfRoute
 }
 export interface FileRoutesById {
@@ -61,7 +53,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/terminalzahlungen': typeof TerminalzahlungenRoute
   '/api/v1/reservation-imports': typeof ApiV1ReservationImportsRoute
-  '/api/webhooks/repull': typeof ApiWebhooksRepullRoute
   '/api/v1/invoices/$invoiceId/pdf': typeof ApiV1InvoicesInvoiceIdPdfRoute
 }
 export interface FileRouteTypes {
@@ -70,21 +61,18 @@ export interface FileRouteTypes {
     | '/'
     | '/terminalzahlungen'
     | '/api/v1/reservation-imports'
-    | '/api/webhooks/repull'
     | '/api/v1/invoices/$invoiceId/pdf'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/terminalzahlungen'
     | '/api/v1/reservation-imports'
-    | '/api/webhooks/repull'
     | '/api/v1/invoices/$invoiceId/pdf'
   id:
     | '__root__'
     | '/'
     | '/terminalzahlungen'
     | '/api/v1/reservation-imports'
-    | '/api/webhooks/repull'
     | '/api/v1/invoices/$invoiceId/pdf'
   fileRoutesById: FileRoutesById
 }
@@ -92,7 +80,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   TerminalzahlungenRoute: typeof TerminalzahlungenRoute
   ApiV1ReservationImportsRoute: typeof ApiV1ReservationImportsRoute
-  ApiWebhooksRepullRoute: typeof ApiWebhooksRepullRoute
   ApiV1InvoicesInvoiceIdPdfRoute: typeof ApiV1InvoicesInvoiceIdPdfRoute
 }
 
@@ -119,13 +106,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1ReservationImportsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/webhooks/repull': {
-      id: '/api/webhooks/repull'
-      path: '/api/webhooks/repull'
-      fullPath: '/api/webhooks/repull'
-      preLoaderRoute: typeof ApiWebhooksRepullRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/v1/invoices/$invoiceId/pdf': {
       id: '/api/v1/invoices/$invoiceId/pdf'
       path: '/api/v1/invoices/$invoiceId/pdf'
@@ -140,7 +120,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   TerminalzahlungenRoute: TerminalzahlungenRoute,
   ApiV1ReservationImportsRoute: ApiV1ReservationImportsRoute,
-  ApiWebhooksRepullRoute: ApiWebhooksRepullRoute,
   ApiV1InvoicesInvoiceIdPdfRoute: ApiV1InvoicesInvoiceIdPdfRoute,
 }
 export const routeTree = rootRouteImport

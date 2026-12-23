@@ -128,3 +128,7 @@ Rechnungen bleiben in Haben; ihre IDs werden als externe Referenzen erhalten.
 
 Das PMS liest oder schreibt niemals direkt in der Haben-Datenbank. Die einzige
 Ausnahme ist das ausdrücklich gestartete, einmalige Importscript.
+
+## Buchungskanäle
+
+[Einrichtung und Datenfluss des lokalen Channel Managers](docs/channel-manager.md)

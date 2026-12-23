@@ -1,4 +1,4 @@
-import { RepullSettings } from "./RepullSettings.tsx";
+import { ChannelManagerSettings } from "./ChannelManagerSettings.tsx";
 import { formatEuro } from "../../lib/money.ts";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -113,7 +113,7 @@ export function PmsSettingsForm({
           />
         )}
       </Field>
-      <RepullSettings />
+      <ChannelManagerSettings />
       <section className="pms-settings-archived" aria-labelledby="pms-settings-archived-title">
         <h3 id="pms-settings-archived-title">Archivierte Zimmer</h3>
         {archivedRooms.length === 0 ? (
